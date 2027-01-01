@@ -1,0 +1,16 @@
+[package]
+name = "openhrt-pk-kernel"
+version = "1.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Zero-dependency multi-drug & multi-route HRT PK/PD, multi-ligand SHBG equilibrium, and Fisher-gated Bayesian calibration kernel for Rust, C-FFI, JNI, Swift, and WebAssembly."
+
+[lib]
+name = "openhrt_pk_kernel"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[features]
+default = []
+wasm = []
+
+[dependencies]

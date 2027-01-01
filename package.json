@@ -1,0 +1,37 @@
+{
+  "name": "openhrt-pk-kernel",
+  "version": "1.0.0",
+  "description": "Zero-dependency multi-drug, multi-route hormone pharmacokinetic/pharmacodynamic (PK/PD), multi-ligand SHBG equilibrium, Fisher-gated Bayesian calibration, and Unscented/Quasi-Monte Carlo prediction interval kernel.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./adapters": {
+      "types": "./dist/adapters/index.d.ts",
+      "import": "./dist/adapters/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "include",
+    "ts/src",
+    "rust",
+    "docs",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test ts/tests/verify_benchmarks.mjs ts/tests/verify_adapters.mjs ts/tests/verify_properties.mjs ts/tests/verify_wasm.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  }
+}

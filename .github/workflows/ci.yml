@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  typescript:
+    name: TypeScript Strict & Clinical Benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm test
+
+  rust:
+    name: Rust Core, C-ABI Smoke & WASM Parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: cargo test --manifest-path rust/Cargo.toml --all-features
+      - run: cargo build --manifest-path rust/Cargo.toml --release
+      - name: Compile & Run C-ABI Smoke Test
+        run: |
+          gcc -std=c99 -O2 -Wall -Wextra -Werror rust/tests/c_abi_smoke.c \
+            rust/target/release/libopenhrt_pk_kernel.a -lm -lpthread -ldl \
+            -o /tmp/c_abi_smoke
+          /tmp/c_abi_smoke
+      - name: Build & Verify WASM Linear-Memory Parity
+        run: |
+          npm install
+          npm run build
+          cargo build --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown --features wasm --release
+          OPENHRT_REQUIRE_WASM=1 \
+            OPENHRT_WASM_PATH=rust/target/wasm32-unknown-unknown/release/openhrt_pk_kernel.wasm \
+            node --test ts/tests/verify_wasm.mjs
