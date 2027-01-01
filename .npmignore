@@ -1,0 +1,6 @@
+rust/target/
+*.tsbuildinfo
+*.obj
+*.exe
+*.pdb
+.DS_Store
