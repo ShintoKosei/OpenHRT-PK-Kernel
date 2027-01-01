@@ -1,0 +1,372 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to package/verify (e.g. v1.0.0)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Build & verify all C-FFI/WASM artifacts without publishing to registries or GitHub Releases'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # ==========================================================================
+  # 1. Version Gate & Full Clinical / ABI / WASM Parity Preflight
+  # ==========================================================================
+  preflight:
+    name: Tag Sync & Clinical/ABI/WASM Gate
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      npm_dist_tag: ${{ steps.meta.outputs.npm_dist_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Verify Tag <-> package.json <-> Cargo.toml Sync
+        id: meta
+        run: |
+          RAW_TAG="${{ inputs.tag || github.ref_name }}"
+          VERSION="${RAW_TAG#v}"
+
+          PKG_VER="$(node -p "require('./package.json').version")"
+          REPO_URL="$(node -p "(require('./package.json').repository && require('./package.json').repository.url) || ''")"
+          CARGO_VER="$(python3 -c '
+          import tomllib, pathlib
+          data = tomllib.loads(pathlib.Path("rust/Cargo.toml").read_text())
+          print(data["package"]["version"])
+          ')"
+
+          echo "Tag: ${RAW_TAG} | package.json: ${PKG_VER} | Cargo.toml: ${CARGO_VER}"
+          if [ "${VERSION}" != "${PKG_VER}" ] || [ "${VERSION}" != "${CARGO_VER}" ]; then
+            echo "::error::Version mismatch! Tag=${VERSION}, package.json=${PKG_VER}, rust/Cargo.toml=${CARGO_VER}"
+            exit 1
+          fi
+          if [ -z "${REPO_URL}" ]; then
+            echo "::error::package.json must define repository.url matching GitHub repo for npm OIDC provenance!"
+            exit 1
+          fi
+
+          if [[ "${VERSION}" == *"-"* ]]; then
+            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
+            echo "npm_dist_tag=next" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+            echo "npm_dist_tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${RAW_TAG}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Run Full TypeScript, Rust, C99 ABI & WASM Parity Suite
+        run: |
+          npm install
+          npm run typecheck
+          npm run build
+          cargo test --manifest-path rust/Cargo.toml --all-features
+          cargo build --manifest-path rust/Cargo.toml --release
+          gcc -std=c99 -O2 -Wall -Wextra -Werror -I include rust/tests/c_abi_smoke.c \
+            rust/target/release/libopenhrt_pk_kernel.a -lm -lpthread -ldl \
+            -o /tmp/c_abi_smoke
+          /tmp/c_abi_smoke
+          cargo build --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown --features wasm --release
+          OPENHRT_REQUIRE_WASM=1 \
+            OPENHRT_WASM_PATH=rust/target/wasm32-unknown-unknown/release/openhrt_pk_kernel.wasm \
+            npm test
+
+  # ==========================================================================
+  # 2. Precompiled C-FFI (Linux x64/ARM64, macOS Universal2, Windows MSVC) & WASM
+  # ==========================================================================
+  build-c-ffi:
+    name: Build C-FFI (${{ matrix.label }})
+    needs: preflight
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive_ext: tar.gz
+          - label: linux-aarch64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive_ext: tar.gz
+          - label: macos-universal2
+            os: macos-latest
+            target: universal-apple-darwin
+            archive_ext: tar.gz
+          - label: windows-x86_64-msvc
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive_ext: zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Install Rust Toolchain (Single Target)
+        if: matrix.target != 'universal-apple-darwin'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Rust Toolchain (macOS Universal2)
+        if: matrix.target == 'universal-apple-darwin'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Compile & Stage Native C-FFI Bundle (Unix / macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          VER="${{ needs.preflight.outputs.version }}"
+          PKG_DIR="openhrt-pk-kernel-v${VER}-${{ matrix.target }}"
+          mkdir -p "staging/${PKG_DIR}/include" "staging/${PKG_DIR}/lib" "dist-artifacts"
+
+          cp include/openhrt_pk.h "staging/${PKG_DIR}/include/"
+          cp LICENSE README.md "staging/${PKG_DIR}/"
+          [ -f README.en.md ] && cp README.en.md "staging/${PKG_DIR}/" || true
+
+          if [ "${{ matrix.target }}" = "universal-apple-darwin" ]; then
+            cargo build --manifest-path rust/Cargo.toml --release --target aarch64-apple-darwin
+            cargo build --manifest-path rust/Cargo.toml --release --target x86_64-apple-darwin
+            lipo -create \
+              rust/target/aarch64-apple-darwin/release/libopenhrt_pk_kernel.dylib \
+              rust/target/x86_64-apple-darwin/release/libopenhrt_pk_kernel.dylib \
+              -output "staging/${PKG_DIR}/lib/libopenhrt_pk_kernel.dylib"
+            lipo -create \
+              rust/target/aarch64-apple-darwin/release/libopenhrt_pk_kernel.a \
+              rust/target/x86_64-apple-darwin/release/libopenhrt_pk_kernel.a \
+              -output "staging/${PKG_DIR}/lib/libopenhrt_pk_kernel.a"
+            install_name_tool -id "@rpath/libopenhrt_pk_kernel.dylib" \
+              "staging/${PKG_DIR}/lib/libopenhrt_pk_kernel.dylib"
+          else
+            cargo build --manifest-path rust/Cargo.toml --release --target "${{ matrix.target }}"
+            cp "rust/target/${{ matrix.target }}/release/libopenhrt_pk_kernel.so" "staging/${PKG_DIR}/lib/"
+            cp "rust/target/${{ matrix.target }}/release/libopenhrt_pk_kernel.a"  "staging/${PKG_DIR}/lib/"
+          fi
+
+          tar -C staging -czf "dist-artifacts/${PKG_DIR}.tar.gz" "${PKG_DIR}"
+
+      - name: Compile & Stage Native C-FFI Bundle (Windows MSVC)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $Ver = "${{ needs.preflight.outputs.version }}"
+          $PkgDir = "openhrt-pk-kernel-v$Ver-${{ matrix.target }}"
+          New-Item -ItemType Directory -Force -Path "staging/$PkgDir/include", "staging/$PkgDir/lib", "dist-artifacts" | Out-Null
+
+          cargo build --manifest-path rust/Cargo.toml --release --target "${{ matrix.target }}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Copy-Item "include/openhrt_pk.h" "staging/$PkgDir/include/"
+          Copy-Item "LICENSE", "README.md" "staging/$PkgDir/"
+          if (Test-Path "README.en.md") { Copy-Item "README.en.md" "staging/$PkgDir/" }
+
+          $OutDir = "rust/target/${{ matrix.target }}/release"
+          Copy-Item "$OutDir/openhrt_pk_kernel.dll"     "staging/$PkgDir/lib/"
+          Copy-Item "$OutDir/openhrt_pk_kernel.dll.lib" "staging/$PkgDir/lib/"
+          if (Test-Path "$OutDir/openhrt_pk_kernel.lib") {
+            Copy-Item "$OutDir/openhrt_pk_kernel.lib" "staging/$PkgDir/lib/openhrt_pk_kernel_static.lib"
+          }
+
+          Compress-Archive -Path "staging/$PkgDir" -DestinationPath "dist-artifacts/$PkgDir.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifact-${{ matrix.label }}
+          path: dist-artifacts/*
+          if-no-files-found: error
+
+  build-wasm:
+    name: Build Zero-Dep WASM32 Bundle
+    needs: preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Compile & Package wasm32-unknown-unknown Artifact
+        run: |
+          VER="${{ needs.preflight.outputs.version }}"
+          PKG_DIR="openhrt-pk-kernel-v${VER}-wasm32-unknown-unknown"
+          mkdir -p "staging/${PKG_DIR}" "dist-artifacts"
+
+          RUSTFLAGS="-C opt-level=3 -C strip=symbols" \
+            cargo build --manifest-path rust/Cargo.toml \
+              --target wasm32-unknown-unknown --features wasm --release
+
+          WASM_SRC="rust/target/wasm32-unknown-unknown/release/openhrt_pk_kernel.wasm"
+          cp "${WASM_SRC}" "staging/${PKG_DIR}/openhrt_pk_kernel.wasm"
+          cp "${WASM_SRC}" "dist-artifacts/openhrt_pk_kernel-v${VER}.wasm"
+          cp include/openhrt_pk.h LICENSE README.md "staging/${PKG_DIR}/"
+          [ -f README.en.md ] && cp README.en.md "staging/${PKG_DIR}/" || true
+
+          tar -C staging -czf "dist-artifacts/${PKG_DIR}.tar.gz" "${PKG_DIR}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifact-wasm32
+          path: dist-artifacts/*
+          if-no-files-found: error
+
+  # ==========================================================================
+  # 3. Publish to npm with OIDC Trusted Publishing & SLSA Provenance
+  # ==========================================================================
+  publish-npm:
+    name: Publish to npm (OIDC Provenance)
+    needs: [preflight, build-wasm]
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Upgrade npm CLI (>= 11.5.1 Required for OIDC Trusted Publishing)
+        run: npm install -g npm@latest
+
+      - name: Build TypeScript Package & Publish with Provenance
+        env:
+          FALLBACK_NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm install
+          npm run build
+
+          # Important: Do NOT write NODE_AUTH_TOKEN into .npmrc when using zero-secret OIDC
+          # Trusted Publishing, because a placeholder token causes npm CLI to skip OIDC!
+          if [ -n "${FALLBACK_NPM_TOKEN}" ]; then
+            echo "Using NPM_TOKEN secret fallback with --provenance (initial bootstrap mode)"
+            echo "//registry.npmjs.org/:_authToken=${FALLBACK_NPM_TOKEN}" > ~/.npmrc
+          else
+            echo "Using zero-secret GitHub Actions OIDC Trusted Publishing with --provenance"
+            rm -f ~/.npmrc
+          fi
+
+          npm publish --provenance --access public --tag "${{ needs.preflight.outputs.npm_dist_tag }}"
+          rm -f ~/.npmrc
+
+  # ==========================================================================
+  # 4. Publish to crates.io with OIDC Trusted Publishing
+  # ==========================================================================
+  publish-crates:
+    name: Publish to crates.io (OIDC)
+    needs: [preflight, build-c-ffi]
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Exchange GitHub OIDC Token for Short-Lived crates.io Token
+        id: crates_oidc
+        continue-on-error: true
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - name: Publish Crate to crates.io
+        env:
+          OIDC_TOKEN: ${{ steps.crates_oidc.outputs.token }}
+          FALLBACK_CARGO_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          # Stage workspace root README & C header inside rust/ so the standalone .crate archive is self-contained
+          cp README.md rust/README.md
+          mkdir -p rust/include && cp include/openhrt_pk.h rust/include/openhrt_pk.h
+
+          if [ -n "${OIDC_TOKEN}" ]; then
+            echo "Authenticated via crates.io OIDC Trusted Publishing"
+            export CARGO_REGISTRY_TOKEN="${OIDC_TOKEN}"
+          elif [ -n "${FALLBACK_CARGO_TOKEN}" ]; then
+            echo "Authenticated via CARGO_REGISTRY_TOKEN secret fallback (initial bootstrap mode)"
+            export CARGO_REGISTRY_TOKEN="${FALLBACK_CARGO_TOKEN}"
+          else
+            echo "::error::Neither crates.io OIDC Trusted Publishing nor CARGO_REGISTRY_TOKEN succeeded."
+            exit 1
+          fi
+
+          cargo publish --manifest-path rust/Cargo.toml --allow-dirty
+
+  # ==========================================================================
+  # 5. Attest Precompiled Binaries & Upload to GitHub Release
+  # ==========================================================================
+  github-release:
+    name: Upload Precompiled C-FFI/WASM & Provenance to GitHub Release
+    needs: [preflight, build-c-ffi, build-wasm]
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download All Precompiled C-FFI & WASM Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: artifact-*
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-assets
+          sha256sum * | sort -k 2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Generate GitHub SLSA Build Provenance Attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'release-assets/*'
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.preflight.outputs.tag }}
+          name: OpenHRT-PK-Kernel ${{ needs.preflight.outputs.tag }}
+          prerelease: ${{ needs.preflight.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*
