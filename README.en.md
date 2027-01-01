@@ -32,7 +32,34 @@ Zero-dependency, multi-drug, and multi-route hormone pharmacokinetic/pharmacodyn
   - `DUT` (Dutasteride: parallel linear + Michaelis-Menten saturable elimination + dual Type I/II 5α-reductase ODE)
   - `LEUP` & `TRIP` (Leuprorelin & Triptorelin: triphasic PLGA microsphere release + pituitary flare-to-castrate receptor ODE)
 
-## 🔬 Quickstart (TypeScript)
+## 🔬 Quickstart (TypeScript / Rust)
+
+### Install
+
+```bash
+# Bun / npm
+bun add openhrt-pk-kernel
+# or
+npm install openhrt-pk-kernel
+```
+
+```toml
+# Rust (Cargo.toml)
+[dependencies]
+openhrt-pk-kernel = "1.0"
+```
+
+### Import
+
+```ts
+// Ecosystem adapters subpath
+import {
+  importOyamaJson,
+  importKiraJson,
+  importFeatherlineJson,
+  importHrtRecorderJson,
+} from 'openhrt-pk-kernel/adapters';
+```
 
 ```ts
 import {

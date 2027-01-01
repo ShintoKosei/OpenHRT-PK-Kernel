@@ -32,7 +32,34 @@
   - `DUT`（度他雄胺：并联线性与米氏饱和消除 + I/II 双型 5α-还原酶失活 ODE）
   - `LEUP` 与 `TRIP`（亮丙瑞林与曲普瑞林：PLGA 微球三阶段孔隙突释-滞后-侵蚀平台 + 垂体受体首周激增至去势脱敏 ODE）
 
-## 🔬 快速接入示例（TypeScript）
+## 🔬 快速接入示例（TypeScript / Rust）
+
+### 安装
+
+```bash
+# Bun / npm
+bun add openhrt-pk-kernel
+# 或
+npm install openhrt-pk-kernel
+```
+
+```toml
+# Rust (Cargo.toml)
+[dependencies]
+openhrt-pk-kernel = "1.0"
+```
+
+### 引用
+
+```ts
+// 适配器子路径
+import {
+  importOyamaJson,
+  importKiraJson,
+  importFeatherlineJson,
+  importHrtRecorderJson,
+} from 'openhrt-pk-kernel/adapters';
+```
 
 ```ts
 import {

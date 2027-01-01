@@ -4,7 +4,6 @@ version = "1.0.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ShintoKosei/OpenHRT-PK-Kernel"
-homepage = "https://github.com/ShintoKosei/OpenHRT-PK-Kernel"
 readme = "README.md"
 keywords = ["pharmacokinetics", "pharmacodynamics", "bayesian", "wasm", "ffi"]
 categories = ["science", "mathematics", "wasm"]
