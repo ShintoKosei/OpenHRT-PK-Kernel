@@ -1,10 +1,19 @@
 import type { DoseEvent, LabObservation } from '../openhrt_pk_kernel.js';
+import { applyFormulationPreset, getFormulationPreset } from '../presets/index.js';
 import {
   activeEquivalentToRawEsterMg,
   normalizeEstradiolToPgMl,
+  normalizeFractionOrPercent,
   parseAssay,
+  parseCompoundedHintsFromText,
   parseCompound,
+  parseInjectionSite,
+  parseMucosalLining,
+  parseRectalDepth,
   parseRoute,
+  parseSkinSite,
+  parseSuppositoryBase,
+  parseTransdermalBase,
   parseVehicle,
   type ImportedDataset,
 } from './common.js';
@@ -38,7 +47,26 @@ interface HrtRecorderDose {
   activeEquivalentMg?: number;
   doseKind?: string;
   vehicle?: string;
+  injectionSite?: string;
+  skinSite?: string;
+  areaCm2?: number;
+  concentrationMgMl?: number;
+  injectionVolumeMl?: number;
+  benzylAlcoholFraction?: number;
+  benzylBenzoateFraction?: number;
+  crystalParticleUm?: number;
+  transdermalBase?: string;
+  gelConcentrationPct?: number;
+  suppositoryBase?: string;
+  rectalDepth?: string;
+  retentionHours?: number;
+  mucosalLining?: string;
   patchReleaseUgPerDay?: number;
+  presetId?: string;
+  customName?: string;
+  formulation?: string;
+  note?: string;
+  notes?: string;
 }
 
 export function importHrtRecorderJson(payload: string | HrtRecorderPayload): ImportedDataset {
@@ -60,15 +88,50 @@ export function importHrtRecorderJson(payload: string | HrtRecorderPayload): Imp
           ? activeEquivalentToRawEsterMg(item.doseMg ?? 0, compound)
           : (item.doseMg ?? 0);
 
-    events.push({
+    const baseRoute = parseRoute(item.route ?? 'injection_im');
+    const freeText = [item.customName, item.formulation, item.note, item.notes]
+      .filter(Boolean)
+      .join(' ');
+    const hints = parseCompoundedHintsFromText(freeText, baseRoute);
+    const route = hints.routeOverride ?? baseRoute;
+
+    if (hints.ambiguousBareAqueous) {
+      warnings.push(
+        `Event '${item.id ?? `hrtr_ev_${i}`}': generic 'water/水剂' note mapped to 'aqueous_microcrystal'; verify it is not clear cyclodextrin ('aqueous_cyclodextrin').`,
+      );
+    }
+
+    let ev: DoseEvent = {
       id: item.id ?? `hrtr_ev_${i}`,
       timeHours: item.timeHours ?? item.timeH ?? 0,
       compound,
-      route: parseRoute(item.route ?? 'injection_im'),
+      route,
       doseMg,
-      vehicle: parseVehicle(item.vehicle),
+      vehicle: parseVehicle(item.vehicle) ?? hints.vehicle,
+      injectionSite: parseInjectionSite(item.injectionSite),
+      skinSite: parseSkinSite(item.skinSite),
+      areaCm2: item.areaCm2,
+      concentrationMgMl: item.concentrationMgMl ?? hints.concentrationMgMl,
+      injectionVolumeMl: item.injectionVolumeMl ?? hints.injectionVolumeMl,
+      benzylAlcoholFraction:
+        normalizeFractionOrPercent(item.benzylAlcoholFraction) ?? hints.benzylAlcoholFraction,
+      benzylBenzoateFraction:
+        normalizeFractionOrPercent(item.benzylBenzoateFraction) ?? hints.benzylBenzoateFraction,
+      crystalParticleUm: item.crystalParticleUm ?? hints.crystalParticleUm,
+      transdermalBase: parseTransdermalBase(item.transdermalBase) ?? hints.transdermalBase,
+      gelConcentrationPct: item.gelConcentrationPct ?? hints.gelConcentrationPct,
+      suppositoryBase: parseSuppositoryBase(item.suppositoryBase) ?? hints.suppositoryBase,
+      rectalDepth: parseRectalDepth(item.rectalDepth) ?? hints.rectalDepth,
+      retentionHours: item.retentionHours ?? hints.retentionHours,
+      mucosalLining: parseMucosalLining(item.mucosalLining) ?? hints.mucosalLining,
       patchReleaseUgPerDay: item.patchReleaseUgPerDay,
-    });
+    };
+
+    if (item.presetId && getFormulationPreset(item.presetId)) {
+      ev = applyFormulationPreset(ev, item.presetId);
+    }
+
+    events.push(ev);
   });
 
   const labs: LabObservation[] = (root.labs ?? []).map((item, i) => ({

@@ -1,9 +1,10 @@
 //! Adapter for `Featherline` decrypted `HRTBKP1` inner JSON payloads.
 
 use crate::adapters::common::{
-    normalize_estradiol_to_pg_ml, parse_assay, parse_co_application, parse_injection_site,
-    parse_route, parse_skin_site, parse_vehicle, EcosystemFormat, ImportedDataset,
-    PartialPatientProfile,
+    apply_hints_to_event, normalize_estradiol_to_pg_ml, normalize_fraction_or_percent, parse_assay,
+    parse_co_application, parse_compounded_hints_from_text, parse_injection_site,
+    parse_mucosal_lining, parse_rectal_depth, parse_route, parse_skin_site, parse_suppository_base,
+    parse_transdermal_base, parse_vehicle, EcosystemFormat, ImportedDataset, PartialPatientProfile,
 };
 use crate::adapters::json::parse_json;
 use crate::{CompoundId, DoseEvent, LabObservation};
@@ -61,13 +62,38 @@ pub fn import_featherline_json(json_str: &str) -> Result<ImportedDataset, String
             let mut ev = DoseEvent::new(id, time_hours, compound, route, dose_mg);
             ev.vehicle = item.get_str("vehicle").and_then(parse_vehicle);
             ev.injection_site = item.get_str("injectionSite").and_then(parse_injection_site);
+            ev.concentration_mg_ml = item.get_f64("concentrationMgMl");
+            ev.crystal_particle_um = item.get_f64("crystalParticleUm");
+            ev.benzyl_alcohol_fraction =
+                normalize_fraction_or_percent(item.get_f64("benzylAlcoholFraction"));
+            ev.benzyl_benzoate_fraction =
+                normalize_fraction_or_percent(item.get_f64("benzylBenzoateFraction"));
             ev.skin_site = item.get_str("skinSite").and_then(parse_skin_site);
             ev.area_cm2 = item.get_f64("areaCm2");
             ev.wash_after_hours = item.get_f64("washAfterHours");
             ev.co_application = item.get_str("coApplication").and_then(parse_co_application);
+            ev.transdermal_base = item
+                .get_str("transdermalBase")
+                .and_then(parse_transdermal_base);
+            ev.gel_concentration_pct = item.get_f64("gelConcentrationPct");
             ev.patch_release_ug_per_day = item.get_f64("patchReleaseUgPerDay");
             ev.patch_id = item.get_str("patchId").map(ToOwned::to_owned);
+            ev.suppository_base = item
+                .get_str("suppositoryBase")
+                .and_then(parse_suppository_base);
+            ev.rectal_depth = item.get_str("rectalDepth").and_then(parse_rectal_depth);
+            ev.retention_hours = item.get_f64("retentionHours");
+            ev.mucosal_lining = item.get_str("mucosalLining").and_then(parse_mucosal_lining);
             ev.with_food = item.get_bool("withFood");
+
+            let note = item
+                .get_str("note")
+                .or_else(|| item.get_str("memo"))
+                .unwrap_or("");
+            if !note.is_empty() {
+                let hints = parse_compounded_hints_from_text(note, ev.route);
+                apply_hints_to_event(&mut ev, &hints);
+            }
             events.push(ev);
         }
     }

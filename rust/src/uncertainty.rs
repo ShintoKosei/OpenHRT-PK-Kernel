@@ -75,6 +75,12 @@ fn route_uncertainty_prior(bucket: CalibrationRouteBucket) -> RouteUncertaintyPr
             rho_amp_k1: -0.20,
             sigma_intra_log: 0.24,
         },
+        CalibrationRouteBucket::E2Suppository => RouteUncertaintyPrior {
+            sigma_log_amp: 0.54,
+            sigma_log_k1: 0.40,
+            rho_amp_k1: -0.18,
+            sigma_intra_log: 0.22,
+        },
     }
 }
 
@@ -138,7 +144,7 @@ pub fn compute_prediction_intervals(
 
     // Preserve first-seen event order to match JS Set iteration order for Halton prime assignment.
     let mut active_buckets: Vec<CalibrationRouteBucket> = Vec::new();
-    let mut seen = [false; 7];
+    let mut seen = [false; 8];
     for ev in events {
         if ev.dose_mg > 0.0 {
             if let Some(b) = classify_e2_route_bucket(ev) {

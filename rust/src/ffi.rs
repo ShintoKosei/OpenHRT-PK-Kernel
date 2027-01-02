@@ -16,13 +16,15 @@ use crate::uncertainty::{
 use crate::{
     simulate_multi_drug_pk, AdministrationRoute, AssayPlatform, CalibrationResult, CompoundId,
     DepotVehicle, DoseEvent, EstradiolQuantilePoint, HepaticImpairment, InjectionSite,
-    LabObservation, PatientProfile, PredictionIntervalOptions, SalivaFlow, SimulationOptions,
-    SkinApplicationSite, TimePointState, TopicalCoApplication, UncertaintyEngineMethod,
+    LabObservation, MucosalLiningType, PatientProfile, PredictionIntervalOptions,
+    RectalPlacementDepth, SalivaFlow, SimulationOptions, SkinApplicationSite, SuppositoryBase,
+    TimePointState, TopicalCoApplication, TransdermalVehicleBase, UncertaintyEngineMethod,
 };
 
 pub const OPENHRT_OK: i32 = 0;
 pub const OPENHRT_ERR_INVALID_INPUT: i32 = -1;
 pub const OPENHRT_ERR_PANIC: i32 = -2;
+pub const OPENHRT_ROUTE_BUCKET_COUNT: usize = 8;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -88,6 +90,15 @@ pub struct OpenHrtDoseEventC {
     pub co_application: u8,
     pub patch_release_ug_per_day: f64,
     pub patch_id_num: u64,
+    // v1.1.0 compounded formulation extensions (0 = unset/default)
+    pub concentration_mg_ml: f64,
+    pub crystal_particle_um: f64,
+    pub gel_concentration_pct: f64,
+    pub retention_hours: f64,
+    pub transdermal_base: u8,
+    pub suppository_base: u8,
+    pub rectal_depth: u8,
+    pub mucosal_lining: u8,
 }
 
 impl OpenHrtDoseEventC {
@@ -135,6 +146,11 @@ impl OpenHrtDoseEventC {
             4 => Some(DepotVehicle::MctOil),
             5 => Some(DepotVehicle::AqueousMicrocrystal),
             6 => Some(DepotVehicle::SesameOil),
+            7 => Some(DepotVehicle::GrapeseedOil),
+            8 => Some(DepotVehicle::OliveOil),
+            9 => Some(DepotVehicle::EthylOleate),
+            10 => Some(DepotVehicle::AqueousCyclodextrin),
+            11 => Some(DepotVehicle::AqueousMicellarEmulsion),
             _ => None,
         };
         let injection_site = match self.injection_site {
@@ -185,6 +201,16 @@ impl OpenHrtDoseEventC {
             } else {
                 None
             },
+            concentration_mg_ml: if self.concentration_mg_ml > 0.0 {
+                Some(self.concentration_mg_ml)
+            } else {
+                None
+            },
+            crystal_particle_um: if self.crystal_particle_um > 0.0 {
+                Some(self.crystal_particle_um)
+            } else {
+                None
+            },
             with_food: match self.with_food {
                 0 => Some(false),
                 1 => Some(true),
@@ -208,6 +234,21 @@ impl OpenHrtDoseEventC {
                 None
             },
             co_application,
+            transdermal_base: match self.transdermal_base {
+                1 => Some(TransdermalVehicleBase::HydroalcoholicCarbomer),
+                2 => Some(TransdermalVehicleBase::PropyleneGlycolGel),
+                3 => Some(TransdermalVehicleBase::IpmEnhancedGel),
+                4 => Some(TransdermalVehicleBase::TerpeneOleicGel),
+                5 => Some(TransdermalVehicleBase::TranscutolGel),
+                6 => Some(TransdermalVehicleBase::CreamEmulsion),
+                7 => Some(TransdermalVehicleBase::OctisalateSpray),
+                _ => None,
+            },
+            gel_concentration_pct: if self.gel_concentration_pct > 0.0 {
+                Some(self.gel_concentration_pct)
+            } else {
+                None
+            },
             patch_release_ug_per_day: if self.patch_release_ug_per_day > 0.0 {
                 Some(self.patch_release_ug_per_day)
             } else {
@@ -217,6 +258,30 @@ impl OpenHrtDoseEventC {
                 Some(format!("p_{}", self.patch_id_num))
             } else {
                 None
+            },
+            suppository_base: match self.suppository_base {
+                1 => Some(SuppositoryBase::HardFatWitepsol),
+                2 => Some(SuppositoryBase::CocoaButter),
+                3 => Some(SuppositoryBase::EmulsifyingFat),
+                4 => Some(SuppositoryBase::OilSoftgelCapsule),
+                5 => Some(SuppositoryBase::PegMacrogol),
+                _ => None,
+            },
+            rectal_depth: match self.rectal_depth {
+                1 => Some(RectalPlacementDepth::LowerMiddle),
+                2 => Some(RectalPlacementDepth::UpperPortal),
+                _ => None,
+            },
+            retention_hours: if self.retention_hours > 0.0 {
+                Some(self.retention_hours)
+            } else {
+                None
+            },
+            mucosal_lining: match self.mucosal_lining {
+                1 => Some(MucosalLiningType::NativeMucosa),
+                2 => Some(MucosalLiningType::KeratinizedLining),
+                3 => Some(MucosalLiningType::ColonicLining),
+                _ => None,
             },
         }
     }
@@ -346,7 +411,7 @@ pub struct OpenHrtCalibrationResultC {
     pub status: i32,
     pub warning_count: u32,
     pub log_marginal_penalty: f64,
-    pub estimates: [OpenHrtRouteCalibrationC; 7],
+    pub estimates: [OpenHrtRouteCalibrationC; OPENHRT_ROUTE_BUCKET_COUNT],
 }
 
 impl OpenHrtCalibrationResultC {
@@ -355,7 +420,7 @@ impl OpenHrtCalibrationResultC {
             status,
             warning_count: 0,
             log_marginal_penalty: 0.0,
-            estimates: [OpenHrtRouteCalibrationC::zeroed(); 7],
+            estimates: [OpenHrtRouteCalibrationC::zeroed(); OPENHRT_ROUTE_BUCKET_COUNT],
         }
     }
 }
@@ -643,7 +708,7 @@ pub unsafe extern "C" fn openhrt_calibrate_personal_pk(
                 .collect()
         };
         let res: CalibrationResult = calibrate_personal_pk(&events, &labs, &profile.to_rust());
-        let mut estimates = [OpenHrtRouteCalibrationC::zeroed(); 7];
+        let mut estimates = [OpenHrtRouteCalibrationC::zeroed(); OPENHRT_ROUTE_BUCKET_COUNT];
         for (i, est) in res.estimates.iter().enumerate() {
             estimates[i] = OpenHrtRouteCalibrationC {
                 bucket: est.bucket as u8,
@@ -768,7 +833,9 @@ mod tests {
         assert_eq!(offset_of!(OpenHrtDoseEventC, route), 17);
         assert_eq!(offset_of!(OpenHrtDoseEventC, dose_mg), 24);
         assert_eq!(offset_of!(OpenHrtDoseEventC, patch_id_num), 120);
-        assert_eq!(size_of::<OpenHrtDoseEventC>(), 128);
+        assert_eq!(offset_of!(OpenHrtDoseEventC, concentration_mg_ml), 128);
+        assert_eq!(offset_of!(OpenHrtDoseEventC, transdermal_base), 160);
+        assert_eq!(size_of::<OpenHrtDoseEventC>(), 168);
 
         assert_eq!(align_of::<OpenHrtLabObservationC>(), 8);
         assert_eq!(size_of::<OpenHrtLabObservationC>(), 48);
@@ -784,7 +851,7 @@ mod tests {
         assert_eq!(offset_of!(OpenHrtCalibrationResultC, warning_count), 4);
         assert_eq!(offset_of!(OpenHrtCalibrationResultC, log_marginal_penalty), 8);
         assert_eq!(offset_of!(OpenHrtCalibrationResultC, estimates), 16);
-        assert_eq!(size_of::<OpenHrtCalibrationResultC>(), 16 + 7 * 56);
+        assert_eq!(size_of::<OpenHrtCalibrationResultC>(), 16 + 8 * 56);
 
         assert_eq!(align_of::<OpenHrtQuantilePointC>(), 8);
         assert_eq!(size_of::<OpenHrtQuantilePointC>(), 10 * 8);
@@ -852,6 +919,14 @@ mod tests {
                 co_application: 0,
                 patch_release_ug_per_day: 0.0,
                 patch_id_num: 0,
+                concentration_mg_ml: 0.0,
+                crystal_particle_um: 0.0,
+                gel_concentration_pct: 0.0,
+                retention_hours: 0.0,
+                transdermal_base: 0,
+                suppository_base: 0,
+                rectal_depth: 0,
+                mucosal_lining: 0,
             };
             let sim = openhrt_simulate_multi_drug_pk(&ev, 1, profile, 0.0, 168.0, 300);
             assert_eq!(sim.status, OPENHRT_OK);

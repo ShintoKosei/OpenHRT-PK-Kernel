@@ -107,6 +107,53 @@ const patchPiQmc = computePredictionIntervals(patchEvents, STD_PROFILE, {
   qmcSampleCount: 128,
 });
 
+// Suite b8: v1.1.0 Compounded & Non-Standard Formulations Golden Vectors
+const ebMicro = simulateMultiDrugPK(
+  [{ id: 'ebm', timeHours: 0, compound: 'EB', route: 'injection_im', doseMg: 5.0, vehicle: 'aqueous_microcrystal' }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 240 },
+);
+const eenFine15 = simulateMultiDrugPK(
+  [{ id: 'enf', timeHours: 0, compound: 'EEn', route: 'injection_im', doseMg: 5.0, vehicle: 'aqueous_microcrystal', crystalParticleUm: 15 }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 240 },
+);
+const eenMicellar = simulateMultiDrugPK(
+  [{ id: 'enm', timeHours: 0, compound: 'EEn', route: 'injection_im', doseMg: 5.0, vehicle: 'aqueous_micellar_emulsion' }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 168 },
+);
+const eenCd = simulateMultiDrugPK(
+  [{ id: 'encd', timeHours: 0, compound: 'EEn', route: 'injection_im', doseMg: 5.0, vehicle: 'aqueous_cyclodextrin' }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 72 },
+);
+const evEo50 = simulateMultiDrugPK(
+  [{ id: 'eveo', timeHours: 0, compound: 'EV', route: 'injection_im', doseMg: 5.0, vehicle: 'ethyl_oleate', concentrationMgMl: 50.0, benzylBenzoateFraction: 0.30 }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 168 },
+);
+const gelCrust06 = simulateMultiDrugPK(
+  [{ id: 'gc', timeHours: 0, compound: 'E2', route: 'transdermal_gel', doseMg: 2.0, areaCm2: 120, transdermalBase: 'hydroalcoholic_carbomer', gelConcentrationPct: 0.60 }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 72 },
+);
+const gelIpm06 = simulateMultiDrugPK(
+  [{ id: 'gi', timeHours: 0, compound: 'E2', route: 'transdermal_gel', doseMg: 2.0, areaCm2: 120, transdermalBase: 'ipm_enhanced_gel', gelConcentrationPct: 0.60 }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 72 },
+);
+const rectE2Wit = simulateMultiDrugPK(
+  [{ id: 'rw', timeHours: 0, compound: 'E2', route: 'rectal', doseMg: 1.0, suppositoryBase: 'hard_fat_witepsol', rectalDepth: 'lower_middle' }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 36 },
+);
+const vagP4Cocoa200 = simulateMultiDrugPK(
+  [{ id: 'vp200', timeHours: 0, compound: 'P4', route: 'vaginal', doseMg: 200.0, suppositoryBase: 'cocoa_butter' }],
+  STD_PROFILE,
+  { startTimeHours: 0, endTimeHours: 48 },
+);
+
 const peakOf = (tl, field) => tl.reduce((m, p) => (p[field] > m ? p[field] : m), 0);
 
 const golden = {
@@ -147,9 +194,21 @@ const golden = {
     qmcMidP50: patchPiQmc.points[Math.floor(patchPiQmc.points.length / 2)].p50PgMl,
     qmcMidP95: patchPiQmc.points[Math.floor(patchPiQmc.points.length / 2)].p95PgMl,
   },
+  b8: {
+    ebMicroPeak: peakOf(ebMicro.timeline, 'estradiolPgMl'),
+    eenFine15Peak: peakOf(eenFine15.timeline, 'estradiolPgMl'),
+    eenMicellarPeak: peakOf(eenMicellar.timeline, 'estradiolPgMl'),
+    eenCdPeak: peakOf(eenCd.timeline, 'estradiolPgMl'),
+    evEo50Peak: peakOf(evEo50.timeline, 'estradiolPgMl'),
+    gelCrust06Peak: peakOf(gelCrust06.timeline, 'estradiolPgMl'),
+    gelIpm06Peak: peakOf(gelIpm06.timeline, 'estradiolPgMl'),
+    rectE2WitPeak: peakOf(rectE2Wit.timeline, 'estradiolPgMl'),
+    rectE1WitPeak: peakOf(rectE2Wit.timeline, 'estronePgMl'),
+    vagP4Cocoa200Peak: peakOf(vagP4Cocoa200.timeline, 'progesteroneNgMl'),
+  },
 };
 
 const outDir = path.resolve('fixtures');
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'golden_benchmarks.json'), JSON.stringify(golden, null, 2));
-console.log('Exported fixtures/golden_benchmarks.json');
+console.log('Exported fixtures/golden_benchmarks.json (b1..b8)');

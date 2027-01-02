@@ -1,7 +1,7 @@
 {
   "name": "openhrt-pk-kernel",
-  "version": "1.0.0",
-  "description": "Zero-dependency multi-drug, multi-route hormone pharmacokinetic/pharmacodynamic (PK/PD), multi-ligand SHBG equilibrium, Fisher-gated Bayesian calibration, and Unscented/Quasi-Monte Carlo prediction interval kernel.",
+  "version": "1.1.0",
+  "description": "Zero-dependency multi-drug, multi-route hormone pharmacokinetic/pharmacodynamic (PK/PD), compounded biopharmaceutics, multi-ligand SHBG equilibrium, Fisher-gated Bayesian calibration, and Unscented/Quasi-Monte Carlo prediction interval kernel.",
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
@@ -14,6 +14,7 @@
   "keywords": [
     "pharmacokinetics",
     "pharmacodynamics",
+    "biopharmaceutics",
     "hormone",
     "bayesian",
     "shbg",
@@ -33,6 +34,10 @@
     "./adapters": {
       "types": "./dist/adapters/index.d.ts",
       "import": "./dist/adapters/index.js"
+    },
+    "./presets": {
+      "types": "./dist/presets/index.d.ts",
+      "import": "./dist/presets/index.js"
     }
   },
   "files": [
@@ -51,7 +56,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.json && node --test ts/tests/verify_benchmarks.mjs ts/tests/verify_adapters.mjs ts/tests/verify_properties.mjs ts/tests/verify_wasm.mjs"
+    "test": "tsc -p tsconfig.json && node --test ts/tests/verify_benchmarks.mjs ts/tests/verify_compounded_formulations.mjs ts/tests/verify_adapters.mjs ts/tests/verify_presets.mjs ts/tests/verify_properties.mjs ts/tests/verify_wasm.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.0"

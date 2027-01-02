@@ -1,12 +1,15 @@
 //! Adapter for `HRT-Recorder` (`PKSharedCatalog`) decrypted JSON exports,
-//! performing exact active-equivalent mg -> raw ester mg reverse conversion via `MOLECULAR_WEIGHTS`.
+//! performing exact active-equivalent mg -> raw ester mg reverse conversion via `MOLECULAR_WEIGHTS`,
+//! plus `presetId` and `customName` compounded formulation hint extraction.
 
 use crate::adapters::common::{
-    active_equivalent_to_raw_ester_mg, normalize_estradiol_to_pg_ml, parse_assay, parse_route,
-    parse_vehicle, EcosystemFormat, ImportedDataset, PartialPatientProfile,
+    active_equivalent_to_raw_ester_mg, apply_hints_to_event, normalize_estradiol_to_pg_ml,
+    normalize_fraction_or_percent, parse_assay, parse_compounded_hints_from_text,
+    parse_mucosal_lining, parse_rectal_depth, parse_route, parse_suppository_base,
+    parse_transdermal_base, parse_vehicle, EcosystemFormat, ImportedDataset, PartialPatientProfile,
 };
 use crate::adapters::json::parse_json;
-use crate::{CompoundId, DoseEvent, LabObservation};
+use crate::{CompoundId, DoseEvent, LabObservation, TransdermalVehicleBase};
 
 pub fn import_hrt_recorder_json(json_str: &str) -> Result<ImportedDataset, String> {
     let root = parse_json(json_str)?;
@@ -64,7 +67,38 @@ pub fn import_hrt_recorder_json(json_str: &str) -> Result<ImportedDataset, Strin
 
             let mut ev = DoseEvent::new(id, time_hours, compound, route, dose_mg);
             ev.vehicle = item.get_str("vehicle").and_then(parse_vehicle);
+            ev.concentration_mg_ml = item.get_f64("concentrationMgMl");
+            ev.crystal_particle_um = item.get_f64("crystalParticleUm");
+            ev.benzyl_alcohol_fraction =
+                normalize_fraction_or_percent(item.get_f64("benzylAlcoholFraction"));
+            ev.benzyl_benzoate_fraction =
+                normalize_fraction_or_percent(item.get_f64("benzylBenzoateFraction"));
+            ev.transdermal_base = item
+                .get_str("transdermalBase")
+                .and_then(parse_transdermal_base);
+            ev.gel_concentration_pct = item.get_f64("gelConcentrationPct");
+            ev.suppository_base = item
+                .get_str("suppositoryBase")
+                .and_then(parse_suppository_base);
+            ev.rectal_depth = item.get_str("rectalDepth").and_then(parse_rectal_depth);
+            ev.retention_hours = item.get_f64("retentionHours");
+            ev.mucosal_lining = item.get_str("mucosalLining").and_then(parse_mucosal_lining);
             ev.patch_release_ug_per_day = item.get_f64("patchReleaseUgPerDay");
+
+            if let Some(preset_id) = item.get_str("presetId") {
+                if preset_id == "spray_octisalate_lenzetto" && ev.transdermal_base.is_none() {
+                    ev.transdermal_base = Some(TransdermalVehicleBase::OctisalateSpray);
+                }
+            }
+
+            let note = item
+                .get_str("customName")
+                .or_else(|| item.get_str("note"))
+                .unwrap_or("");
+            if !note.is_empty() {
+                let hints = parse_compounded_hints_from_text(note, ev.route);
+                apply_hints_to_event(&mut ev, &hints);
+            }
             events.push(ev);
         }
     }

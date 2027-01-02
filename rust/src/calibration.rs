@@ -8,7 +8,7 @@ use crate::{
     LabObservation, PatientProfile, RouteCalibrationEstimate, SimulationOptions,
 };
 
-pub const ALL_BUCKETS: [CalibrationRouteBucket; 7] = [
+pub const ALL_BUCKETS: [CalibrationRouteBucket; 8] = [
     CalibrationRouteBucket::E2InjectionOil,
     CalibrationRouteBucket::E2InjectionAqueous,
     CalibrationRouteBucket::E2Pellet,
@@ -16,6 +16,7 @@ pub const ALL_BUCKETS: [CalibrationRouteBucket; 7] = [
     CalibrationRouteBucket::E2Gel,
     CalibrationRouteBucket::E2Oral,
     CalibrationRouteBucket::E2Sublingual,
+    CalibrationRouteBucket::E2Suppository,
 ];
 
 #[derive(Clone, Copy, Debug)]
@@ -94,7 +95,7 @@ pub fn calibrate_personal_pk(
     let patch_windows = pair_patch_windows(events);
     let base_endogenous = profile.endogenous_e2_pg_ml.unwrap_or(0.0).max(0.0);
 
-    let mut estimates = [RouteCalibrationEstimate::default_for(ALL_BUCKETS[0]); 7];
+    let mut estimates = [RouteCalibrationEstimate::default_for(ALL_BUCKETS[0]); 8];
     for (i, &b) in ALL_BUCKETS.iter().enumerate() {
         estimates[i] = RouteCalibrationEstimate::default_for(b);
     }
@@ -122,7 +123,7 @@ pub fn calibrate_personal_pk(
         };
     }
 
-    let mut events_by_bucket: [Vec<&DoseEvent>; 7] = Default::default();
+    let mut events_by_bucket: [Vec<&DoseEvent>; 8] = Default::default();
     for ev in events {
         if let Some(b) = classify_e2_route_bucket(ev) {
             events_by_bucket[b.index()].push(ev);
@@ -193,7 +194,7 @@ pub fn calibrate_personal_pk(
 
     // Preserve first-seen insertion order to match JS Set iteration order.
     let mut supported_buckets: Vec<CalibrationRouteBucket> = Vec::new();
-    let mut supported_flags = [false; 7];
+    let mut supported_flags = [false; 8];
     let mut lab_dominant_bucket: Vec<Option<CalibrationRouteBucket>> =
         Vec::with_capacity(usable_labs.len());
 
@@ -201,7 +202,7 @@ pub fn calibrate_personal_pk(
         let mut total_pred = base_endogenous;
         let mut best_b: Option<CalibrationRouteBucket> = None;
         let mut best_val = 0.0_f64;
-        let mut per_b = [0.0_f64; 7];
+        let mut per_b = [0.0_f64; 8];
         for &b in &ALL_BUCKETS {
             let val = eval_bucket_at(b, lab.time_hours, 1.0);
             per_b[b.index()] = val;
@@ -222,8 +223,8 @@ pub fn calibrate_personal_pk(
         }
     }
 
-    let mut alpha_unlocked = [false; 7];
-    let mut bucket_lab_counts = [0_usize; 7];
+    let mut alpha_unlocked = [false; 8];
+    let mut bucket_lab_counts = [0_usize; 8];
 
     for &b in &supported_buckets {
         let mut sensitivities: Vec<f64> = Vec::new();
@@ -263,13 +264,13 @@ pub fn calibrate_personal_pk(
         }
     }
 
-    let mut beta = [0.0_f64; 7];
-    let mut alpha = [0.0_f64; 7];
+    let mut beta = [0.0_f64; 8];
+    let mut alpha = [0.0_f64; 8];
     let nu = 4.0_f64;
     let prior_sd_beta = 0.42_f64;
     let prior_sd_alpha = 0.35_f64;
 
-    let compute_total_objective = |beta_v: &[f64; 7], alpha_v: &[f64; 7]| -> f64 {
+    let compute_total_objective = |beta_v: &[f64; 8], alpha_v: &[f64; 8]| -> f64 {
         let mut obj = 0.0_f64;
         for &b in &supported_buckets {
             let idx = b.index();

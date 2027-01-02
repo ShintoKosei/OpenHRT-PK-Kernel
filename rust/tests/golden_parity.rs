@@ -4,7 +4,8 @@ use openhrt_pk_kernel::{
     exp_div_diff3, simulate_multi_drug_pk, solve_competitive_steroid_binding,
     unit_hypoexponential_kernel, AdministrationRoute, AssayPlatform, CalibrationRouteBucket,
     CompoundId, DepotVehicle, DoseEvent, InjectionSite, LabObservation, PatientProfile,
-    PredictionIntervalOptions, SimulationOptions, SkinApplicationSite, UncertaintyEngineMethod,
+    PredictionIntervalOptions, RectalPlacementDepth, SimulationOptions, SkinApplicationSite,
+    SuppositoryBase, TransdermalVehicleBase, UncertaintyEngineMethod,
 };
 
 fn assert_rel_close(label: &str, got: f64, expected: f64, tol: f64) {
@@ -132,4 +133,70 @@ fn golden_fixture_parity_under_1e9() {
     assert_rel_close("b7.qmcMidP05", qmc_mid.p05_pg_ml, b7.get_f64("qmcMidP05").unwrap(), tol);
     assert_rel_close("b7.qmcMidP50", qmc_mid.p50_pg_ml, b7.get_f64("qmcMidP50").unwrap(), tol);
     assert_rel_close("b7.qmcMidP95", qmc_mid.p95_pg_ml, b7.get_f64("qmcMidP95").unwrap(), tol);
+
+    // 8. v1.1.0 compounded formulations golden parity (< 1e-9)
+    let b8 = json.get("b8").unwrap();
+    let peak_e2 = |tl: &[openhrt_pk_kernel::TimePointState]| -> f64 {
+        tl.iter().map(|p| p.estradiol_pg_ml).fold(0.0, f64::max)
+    };
+    let peak_e1 = |tl: &[openhrt_pk_kernel::TimePointState]| -> f64 {
+        tl.iter().map(|p| p.estrone_pg_ml).fold(0.0, f64::max)
+    };
+    let peak_p4 = |tl: &[openhrt_pk_kernel::TimePointState]| -> f64 {
+        tl.iter().map(|p| p.progesterone_ng_ml).fold(0.0, f64::max)
+    };
+
+    let mut ebm = DoseEvent::new("ebm", 0.0, CompoundId::EB, AdministrationRoute::InjectionIm, 5.0);
+    ebm.vehicle = Some(DepotVehicle::AqueousMicrocrystal);
+    let eb_micro = simulate_multi_drug_pk(&[ebm], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(240.0), ..Default::default() });
+    assert_rel_close("b8.ebMicroPeak", peak_e2(&eb_micro.timeline), b8.get_f64("ebMicroPeak").unwrap(), tol);
+
+    let mut enf = DoseEvent::new("enf", 0.0, CompoundId::EEn, AdministrationRoute::InjectionIm, 5.0);
+    enf.vehicle = Some(DepotVehicle::AqueousMicrocrystal);
+    enf.crystal_particle_um = Some(15.0);
+    let een_fine = simulate_multi_drug_pk(&[enf], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(240.0), ..Default::default() });
+    assert_rel_close("b8.eenFine15Peak", peak_e2(&een_fine.timeline), b8.get_f64("eenFine15Peak").unwrap(), tol);
+
+    let mut enm = DoseEvent::new("enm", 0.0, CompoundId::EEn, AdministrationRoute::InjectionIm, 5.0);
+    enm.vehicle = Some(DepotVehicle::AqueousMicellarEmulsion);
+    let een_mic = simulate_multi_drug_pk(&[enm], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(168.0), ..Default::default() });
+    assert_rel_close("b8.eenMicellarPeak", peak_e2(&een_mic.timeline), b8.get_f64("eenMicellarPeak").unwrap(), tol);
+
+    let mut encd = DoseEvent::new("encd", 0.0, CompoundId::EEn, AdministrationRoute::InjectionIm, 5.0);
+    encd.vehicle = Some(DepotVehicle::AqueousCyclodextrin);
+    let een_cd = simulate_multi_drug_pk(&[encd], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(72.0), ..Default::default() });
+    assert_rel_close("b8.eenCdPeak", peak_e2(&een_cd.timeline), b8.get_f64("eenCdPeak").unwrap(), tol);
+
+    let mut eveo = DoseEvent::new("eveo", 0.0, CompoundId::EV, AdministrationRoute::InjectionIm, 5.0);
+    eveo.vehicle = Some(DepotVehicle::EthylOleate);
+    eveo.concentration_mg_ml = Some(50.0);
+    eveo.benzyl_benzoate_fraction = Some(0.30);
+    let ev_eo = simulate_multi_drug_pk(&[eveo], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(168.0), ..Default::default() });
+    assert_rel_close("b8.evEo50Peak", peak_e2(&ev_eo.timeline), b8.get_f64("evEo50Peak").unwrap(), tol);
+
+    let mut gc = DoseEvent::new("gc", 0.0, CompoundId::E2, AdministrationRoute::TransdermalGel, 2.0);
+    gc.area_cm2 = Some(120.0);
+    gc.transdermal_base = Some(TransdermalVehicleBase::HydroalcoholicCarbomer);
+    gc.gel_concentration_pct = Some(0.60);
+    let gel_crust = simulate_multi_drug_pk(&[gc], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(72.0), ..Default::default() });
+    assert_rel_close("b8.gelCrust06Peak", peak_e2(&gel_crust.timeline), b8.get_f64("gelCrust06Peak").unwrap(), tol);
+
+    let mut gi = DoseEvent::new("gi", 0.0, CompoundId::E2, AdministrationRoute::TransdermalGel, 2.0);
+    gi.area_cm2 = Some(120.0);
+    gi.transdermal_base = Some(TransdermalVehicleBase::IpmEnhancedGel);
+    gi.gel_concentration_pct = Some(0.60);
+    let gel_ipm = simulate_multi_drug_pk(&[gi], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(72.0), ..Default::default() });
+    assert_rel_close("b8.gelIpm06Peak", peak_e2(&gel_ipm.timeline), b8.get_f64("gelIpm06Peak").unwrap(), tol);
+
+    let mut rw = DoseEvent::new("rw", 0.0, CompoundId::E2, AdministrationRoute::Rectal, 1.0);
+    rw.suppository_base = Some(SuppositoryBase::HardFatWitepsol);
+    rw.rectal_depth = Some(RectalPlacementDepth::LowerMiddle);
+    let rect_wit = simulate_multi_drug_pk(&[rw], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(36.0), ..Default::default() });
+    assert_rel_close("b8.rectE2WitPeak", peak_e2(&rect_wit.timeline), b8.get_f64("rectE2WitPeak").unwrap(), tol);
+    assert_rel_close("b8.rectE1WitPeak", peak_e1(&rect_wit.timeline), b8.get_f64("rectE1WitPeak").unwrap(), tol);
+
+    let mut vp200 = DoseEvent::new("vp200", 0.0, CompoundId::P4, AdministrationRoute::Vaginal, 200.0);
+    vp200.suppository_base = Some(SuppositoryBase::CocoaButter);
+    let vag_p4 = simulate_multi_drug_pk(&[vp200], &std_profile, &SimulationOptions { start_time_hours: Some(0.0), end_time_hours: Some(48.0), ..Default::default() });
+    assert_rel_close("b8.vagP4Cocoa200Peak", peak_p4(&vag_p4.timeline), b8.get_f64("vagP4Cocoa200Peak").unwrap(), tol);
 }

@@ -82,3 +82,66 @@ fn ecosystem_importers_parse_all_four_formats() {
     let hrtr = import_hrt_recorder_json(&hrtr_json).unwrap();
     assert!((hrtr.events[0].dose_mg - 5.0).abs() < 1e-12);
 }
+
+#[test]
+fn v1_1_compounded_note_parsing_matches_ts_adapters() {
+    use openhrt_pk_kernel::adapters::parse_compounded_hints_from_text;
+    use openhrt_pk_kernel::{
+        AdministrationRoute, RectalPlacementDepth, SuppositoryBase, TransdermalVehicleBase,
+    };
+
+    let oyama_comp = import_oyama_json(
+        r#"{"weight":65,"events":[
+            {"id":"oc1","timeH":0,"route":"injection","ester":"EV","doseMG":5,"note":"50mg/mL Ethyl Oleate 30% BB 2% BA"},
+            {"id":"oc2","timeH":168,"route":"injection","ester":"EEn","doseMG":5,"note":"水剂"}
+        ]}"#,
+    )
+    .unwrap();
+    assert_eq!(oyama_comp.events[0].vehicle, Some(DepotVehicle::EthylOleate));
+    assert_eq!(oyama_comp.events[0].concentration_mg_ml, Some(50.0));
+    assert!((oyama_comp.events[0].benzyl_benzoate_fraction.unwrap() - 0.30).abs() < 1e-12);
+    assert!((oyama_comp.events[0].benzyl_alcohol_fraction.unwrap() - 0.02).abs() < 1e-12);
+    assert_eq!(oyama_comp.events[1].vehicle, Some(DepotVehicle::AqueousMicrocrystal));
+    assert_eq!(oyama_comp.warnings.len(), 1);
+
+    let kira_comp = import_kira_json(
+        r#"{"weight":62,"events":[
+            {"id":"kc1","timeH":0,"route":"injection_sc","ester":"E2","doseMG":2.0,"isAqueous":true,"note":"HPβCD 环糊精透明水针"},
+            {"id":"kc2","timeH":24,"route":"gel","compound":"E2","doseMG":2.0,"note":"自配 0.6% 凝胶 (3% IPM 促渗)","gelModel":{"areaCm2":140}}
+        ]}"#,
+    )
+    .unwrap();
+    assert_eq!(kira_comp.events[0].vehicle, Some(DepotVehicle::AqueousCyclodextrin));
+    assert_eq!(kira_comp.events[1].transdermal_base, Some(TransdermalVehicleBase::IpmEnhancedGel));
+    assert_eq!(kira_comp.events[1].gel_concentration_pct, Some(0.6));
+
+    let fl_comp = import_featherline_json(
+        r#"{"format":"HRTBKP1","profile":{"bodyWeightKg":64},"doseRecords":[
+            {"id":"fc1","timeHours":0,"compound":"E2","route":"栓剂","doseMg":1.0,"note":"PEG 聚乙二醇栓 上段深塞 留存 1.5 小时"},
+            {"id":"fc2","timeHours":12,"compound":"P4","route":"rectal","doseMg":200,"suppositoryBase":"cocoa_butter","note":"PEG note ignored"}
+        ]}"#,
+    )
+    .unwrap();
+    assert_eq!(fl_comp.events[0].route, AdministrationRoute::Rectal);
+    assert_eq!(fl_comp.events[0].suppository_base, Some(SuppositoryBase::PegMacrogol));
+    assert_eq!(fl_comp.events[0].rectal_depth, Some(RectalPlacementDepth::UpperPortal));
+    assert_eq!(fl_comp.events[0].retention_hours, Some(1.5));
+    assert_eq!(fl_comp.events[1].suppository_base, Some(SuppositoryBase::CocoaButter));
+
+    let active_een = raw_ester_to_active_equivalent_mg(5.0, CompoundId::EEn);
+    let hrtr_comp_json = format!(
+        r#"{{"bodyWeightKg":65,"doses":[
+            {{"id":"hc1","timeHours":0,"compound":"庚酸雌二醇","route":"肌注","activeEquivalentMg":{active_een:.15},"customName":"微晶水混悬 d50=15μm"}},
+            {{"id":"hc2","timeHours":24,"compound":"E2","route":"喷雾","doseMg":3.06,"presetId":"spray_octisalate_lenzetto"}}
+        ]}}"#
+    );
+    let hrtr_comp = import_hrt_recorder_json(&hrtr_comp_json).unwrap();
+    assert_eq!(hrtr_comp.events[0].compound, CompoundId::EEn);
+    assert_eq!(hrtr_comp.events[0].vehicle, Some(DepotVehicle::AqueousMicrocrystal));
+    assert_eq!(hrtr_comp.events[0].crystal_particle_um, Some(15.0));
+    assert_eq!(hrtr_comp.events[1].transdermal_base, Some(TransdermalVehicleBase::OctisalateSpray));
+
+    let tween = parse_compounded_hints_from_text("Tween-80 吐温胶束水分散 40mg/mL", AdministrationRoute::InjectionIm);
+    assert_eq!(tween.vehicle, Some(DepotVehicle::AqueousMicellarEmulsion));
+    assert_eq!(tween.concentration_mg_ml, Some(40.0));
+}

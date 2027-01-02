@@ -1,10 +1,11 @@
 //! Adapter for `Kira-HRT-Tracker` decrypted JSON exports
-//! (preserving `gelModel` area/site & aqueous `EC` vehicle fields).
+//! (preserving `gelModel`, aqueous `EC`/cyclodextrin upgrades, and compounded note hints).
 
 use crate::adapters::common::{
-    normalize_estradiol_to_pg_ml, parse_assay, parse_co_application, parse_injection_site,
-    parse_route, parse_skin_site, parse_vehicle, EcosystemFormat, ImportedDataset,
-    PartialPatientProfile,
+    apply_hints_to_event, normalize_estradiol_to_pg_ml, normalize_fraction_or_percent, parse_assay,
+    parse_co_application, parse_compounded_hints_from_text, parse_injection_site,
+    parse_mucosal_lining, parse_rectal_depth, parse_route, parse_skin_site, parse_suppository_base,
+    parse_transdermal_base, parse_vehicle, EcosystemFormat, ImportedDataset, PartialPatientProfile,
 };
 use crate::adapters::json::parse_json;
 use crate::{CompoundId, DepotVehicle, DoseEvent, LabObservation};
@@ -52,14 +53,28 @@ pub fn import_kira_json(json_str: &str) -> Result<ImportedDataset, String> {
                 .unwrap_or(0.0);
 
             let mut ev = DoseEvent::new(id, time_hours, compound, route, dose_mg);
-            ev.vehicle = item.get_str("vehicle").and_then(parse_vehicle);
-            if item.get_bool("isAqueous").unwrap_or(false) {
-                ev.vehicle = Some(DepotVehicle::AqueousMicrocrystal);
-            }
+            let explicit_vehicle = item.get_str("vehicle").and_then(parse_vehicle);
+            ev.vehicle = explicit_vehicle;
             ev.injection_site = item.get_str("injectionSite").and_then(parse_injection_site);
+            ev.concentration_mg_ml = item.get_f64("concentrationMgMl");
+            ev.crystal_particle_um = item.get_f64("crystalParticleUm");
+            ev.benzyl_alcohol_fraction =
+                normalize_fraction_or_percent(item.get_f64("benzylAlcoholFraction"));
+            ev.benzyl_benzoate_fraction =
+                normalize_fraction_or_percent(item.get_f64("benzylBenzoateFraction"));
             ev.with_food = item.get_bool("withFood");
             ev.wash_after_hours = item.get_f64("washAfterHours");
             ev.co_application = item.get_str("coApplication").and_then(parse_co_application);
+            ev.transdermal_base = item
+                .get_str("transdermalBase")
+                .and_then(parse_transdermal_base);
+            ev.gel_concentration_pct = item.get_f64("gelConcentrationPct");
+            ev.suppository_base = item
+                .get_str("suppositoryBase")
+                .and_then(parse_suppository_base);
+            ev.rectal_depth = item.get_str("rectalDepth").and_then(parse_rectal_depth);
+            ev.retention_hours = item.get_f64("retentionHours");
+            ev.mucosal_lining = item.get_str("mucosalLining").and_then(parse_mucosal_lining);
             ev.patch_release_ug_per_day = item.get_f64("releaseRateUGPerDay");
 
             if let Some(gm) = item.get("gelModel") {
@@ -72,7 +87,21 @@ pub fn import_kira_json(json_str: &str) -> Result<ImportedDataset, String> {
                 if let Some(wash) = gm.get_f64("washAfterHours") {
                     ev.wash_after_hours = Some(wash);
                 }
+                if ev.transdermal_base.is_none() {
+                    ev.transdermal_base = gm
+                        .get_str("transdermalBase")
+                        .and_then(parse_transdermal_base);
+                }
+                if ev.gel_concentration_pct.is_none() {
+                    ev.gel_concentration_pct = gm.get_f64("gelConcentrationPct");
+                }
             }
+
+            let is_aq_flag = item.get_bool("isAqueous").unwrap_or(false)
+                || item
+                    .get("extras")
+                    .and_then(|e| e.get_bool("isAqueous"))
+                    .unwrap_or(false);
             if let Some(extras) = item.get("extras") {
                 if ev.patch_release_ug_per_day.is_none() {
                     ev.patch_release_ug_per_day = extras.get_f64("releaseRateUGPerDay");
@@ -80,9 +109,18 @@ pub fn import_kira_json(json_str: &str) -> Result<ImportedDataset, String> {
                 if ev.area_cm2.is_none() {
                     ev.area_cm2 = extras.get_f64("areaCm2");
                 }
-                if ev.vehicle.is_none() && extras.get_bool("isAqueous").unwrap_or(false) {
-                    ev.vehicle = Some(DepotVehicle::AqueousMicrocrystal);
-                }
+            }
+
+            let note = item
+                .get_str("note")
+                .or_else(|| item.get_str("memo"))
+                .unwrap_or("");
+            if !note.is_empty() {
+                let hints = parse_compounded_hints_from_text(note, ev.route);
+                apply_hints_to_event(&mut ev, &hints);
+            }
+            if is_aq_flag && ev.vehicle.is_none() {
+                ev.vehicle = Some(DepotVehicle::AqueousMicrocrystal);
             }
 
             events.push(ev);

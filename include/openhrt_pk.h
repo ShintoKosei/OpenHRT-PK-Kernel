@@ -8,9 +8,10 @@
 extern "C" {
 #endif
 
-#define OPENHRT_OK                0
-#define OPENHRT_ERR_INVALID_INPUT (-1)
-#define OPENHRT_ERR_PANIC         (-2)
+#define OPENHRT_OK                 0
+#define OPENHRT_ERR_INVALID_INPUT  (-1)
+#define OPENHRT_ERR_PANIC          (-2)
+#define OPENHRT_ROUTE_BUCKET_COUNT 8
 
 typedef struct {
     double free_e2_pg_ml;
@@ -65,6 +66,15 @@ typedef struct {
     uint8_t co_application;
     double patch_release_ug_per_day;
     uint64_t patch_id_num;
+    /* v1.1.0 compounded formulation extensions (0 = unset/default) */
+    double concentration_mg_ml;
+    double crystal_particle_um;
+    double gel_concentration_pct;
+    double retention_hours;
+    uint8_t transdermal_base;
+    uint8_t suppository_base;
+    uint8_t rectal_depth;
+    uint8_t mucosal_lining;
 } OpenHrtDoseEventC;
 
 typedef struct {
@@ -116,7 +126,7 @@ typedef struct {
     int32_t status;
     uint32_t warning_count;
     double log_marginal_penalty;
-    OpenHrtRouteCalibrationC estimates[7];
+    OpenHrtRouteCalibrationC estimates[OPENHRT_ROUTE_BUCKET_COUNT];
 } OpenHrtCalibrationResultC;
 
 typedef struct {

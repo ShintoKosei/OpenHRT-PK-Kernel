@@ -1,4 +1,4 @@
-//! OpenHRT-PK-Kernel v1.0.0 (Rust Native / C-FFI / WASM Reference Core)
+//! OpenHRT-PK-Kernel v1.1.0 (Rust Native / C-FFI / WASM Reference Core)
 //!
 //! 1:1 numerical mirror of `openhrt_pk_kernel.ts` designed for native Android (JNI / Featherline),
 //! iOS/watchOS (Swift C-FFI / HRT-Recorder), Tauri 2 (Kira), and `wasm32-unknown-unknown`.
@@ -102,24 +102,24 @@ impl CompoundId {
 
     pub fn parse_str(s: &str) -> Option<Self> {
         match s.trim() {
-            "E2" | "e2" | "estradiol" => Some(Self::E2),
-            "EB" | "eb" => Some(Self::EB),
-            "EV" | "ev" => Some(Self::EV),
-            "EC" | "ec" => Some(Self::EC),
-            "EEn" | "een" | "EEN" => Some(Self::EEn),
-            "EU" | "eu" => Some(Self::EU),
-            "T" | "t" | "testosterone" => Some(Self::T),
+            "E2" | "e2" | "estradiol" | "雌二醇" => Some(Self::E2),
+            "EB" | "eb" | "estradiol_benzoate" | "苯甲酸雌二醇" => Some(Self::EB),
+            "EV" | "ev" | "estradiol_valerate" | "戊酸雌二醇" => Some(Self::EV),
+            "EC" | "ec" | "estradiol_cypionate" | "环戊丙酸雌二醇" => Some(Self::EC),
+            "EEn" | "een" | "EEN" | "estradiol_enanthate" | "庚酸雌二醇" => Some(Self::EEn),
+            "EU" | "eu" | "estradiol_undecylate" | "十一酸雌二醇" => Some(Self::EU),
+            "T" | "t" | "testosterone" | "睾酮" => Some(Self::T),
             "TC" | "tc" => Some(Self::TC),
             "TE" | "te" => Some(Self::TE),
             "TU" | "tu" => Some(Self::TU),
-            "CPA" | "cpa" => Some(Self::CPA),
-            "BICA" | "bica" | "bicalutamide" => Some(Self::BICA),
-            "SPIRO" | "spiro" | "spironolactone" => Some(Self::SPIRO),
-            "P4" | "p4" | "progesterone" => Some(Self::P4),
-            "FIN" | "fin" | "finasteride" => Some(Self::FIN),
-            "DUT" | "dut" | "dutasteride" => Some(Self::DUT),
-            "LEUP" | "leup" | "leuprorelin" => Some(Self::LEUP),
-            "TRIP" | "trip" | "triptorelin" => Some(Self::TRIP),
+            "CPA" | "cpa" | "色普龙" | "醋酸环丙孕酮" => Some(Self::CPA),
+            "BICA" | "bica" | "bicalutamide" | "比卡鲁胺" => Some(Self::BICA),
+            "SPIRO" | "spiro" | "spironolactone" | "螺内酯" => Some(Self::SPIRO),
+            "P4" | "p4" | "progesterone" | "黄体酮" | "孕酮" => Some(Self::P4),
+            "FIN" | "fin" | "finasteride" | "非那雄胺" => Some(Self::FIN),
+            "DUT" | "dut" | "dutasteride" | "度他雄胺" => Some(Self::DUT),
+            "LEUP" | "leup" | "leuprorelin" | "亮丙瑞林" => Some(Self::LEUP),
+            "TRIP" | "trip" | "triptorelin" | "曲普瑞林" => Some(Self::TRIP),
             _ => None,
         }
     }
@@ -151,6 +151,11 @@ pub enum DepotVehicle {
     PeanutSunflowerOil = 3,
     MctOil = 4,
     AqueousMicrocrystal = 5,
+    GrapeseedOil = 6,
+    OliveOil = 7,
+    EthylOleate = 8,
+    AqueousCyclodextrin = 9,
+    AqueousMicellarEmulsion = 10,
 }
 
 impl DepotVehicle {
@@ -158,15 +163,57 @@ impl DepotVehicle {
         let val = |v: Self| -> f64 {
             match v {
                 Self::CastorOil => 0.74,
+                Self::OliveOil => 0.95,
                 Self::CottonseedOil => 0.98,
                 Self::SesameOil => 1.00,
+                Self::GrapeseedOil => 1.10,
                 Self::PeanutSunflowerOil => 1.16,
-                Self::MctOil => 1.62,
-                Self::AqueousMicrocrystal => 3.20,
+                Self::MctOil => 1.58,
+                Self::EthylOleate => 1.88,
+                Self::AqueousMicrocrystal
+                | Self::AqueousCyclodextrin
+                | Self::AqueousMicellarEmulsion => 1.00,
             }
         };
         val(self) / val(reference)
     }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransdermalVehicleBase {
+    HydroalcoholicCarbomer = 0,
+    PropyleneGlycolGel = 1,
+    IpmEnhancedGel = 2,
+    TerpeneOleicGel = 3,
+    TranscutolGel = 4,
+    CreamEmulsion = 5,
+    OctisalateSpray = 6,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SuppositoryBase {
+    HardFatWitepsol = 0,
+    CocoaButter = 1,
+    EmulsifyingFat = 2,
+    OilSoftgelCapsule = 3,
+    PegMacrogol = 4,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RectalPlacementDepth {
+    LowerMiddle = 0,
+    UpperPortal = 1,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MucosalLiningType {
+    NativeMucosa = 0,
+    KeratinizedLining = 1,
+    ColonicLining = 2,
 }
 
 #[repr(u8)]
@@ -216,6 +263,7 @@ pub enum CalibrationRouteBucket {
     E2Gel = 4,
     E2Oral = 5,
     E2Sublingual = 6,
+    E2Suppository = 7,
 }
 
 impl CalibrationRouteBucket {
@@ -232,6 +280,7 @@ impl CalibrationRouteBucket {
             Self::E2Gel => "e2_gel",
             Self::E2Oral => "e2_oral",
             Self::E2Sublingual => "e2_sublingual",
+            Self::E2Suppository => "e2_suppository",
         }
     }
 }
@@ -291,6 +340,8 @@ pub struct DoseEvent {
     pub injection_volume_ml: Option<f64>,
     pub benzyl_alcohol_fraction: Option<f64>,
     pub benzyl_benzoate_fraction: Option<f64>,
+    pub concentration_mg_ml: Option<f64>,
+    pub crystal_particle_um: Option<f64>,
     pub with_food: Option<bool>,
     pub sublingual_hold_minutes: Option<f64>,
     pub saliva_flow: Option<SalivaFlow>,
@@ -298,8 +349,14 @@ pub struct DoseEvent {
     pub area_cm2: Option<f64>,
     pub wash_after_hours: Option<f64>,
     pub co_application: Option<TopicalCoApplication>,
+    pub transdermal_base: Option<TransdermalVehicleBase>,
+    pub gel_concentration_pct: Option<f64>,
     pub patch_release_ug_per_day: Option<f64>,
     pub patch_id: Option<String>,
+    pub suppository_base: Option<SuppositoryBase>,
+    pub rectal_depth: Option<RectalPlacementDepth>,
+    pub retention_hours: Option<f64>,
+    pub mucosal_lining: Option<MucosalLiningType>,
 }
 
 impl DoseEvent {
@@ -321,6 +378,8 @@ impl DoseEvent {
             injection_volume_ml: None,
             benzyl_alcohol_fraction: None,
             benzyl_benzoate_fraction: None,
+            concentration_mg_ml: None,
+            crystal_particle_um: None,
             with_food: None,
             sublingual_hold_minutes: None,
             saliva_flow: None,
@@ -328,8 +387,14 @@ impl DoseEvent {
             area_cm2: None,
             wash_after_hours: None,
             co_application: None,
+            transdermal_base: None,
+            gel_concentration_pct: None,
             patch_release_ug_per_day: None,
             patch_id: None,
+            suppository_base: None,
+            rectal_depth: None,
+            retention_hours: None,
+            mucosal_lining: None,
         }
     }
 }
@@ -371,7 +436,7 @@ impl RouteCalibrationEstimate {
 
 #[derive(Clone, Debug)]
 pub struct CalibrationResult {
-    pub estimates: [RouteCalibrationEstimate; 7],
+    pub estimates: [RouteCalibrationEstimate; 8],
     pub warnings: Vec<String>,
     pub log_marginal_penalty: f64,
 }
@@ -557,9 +622,43 @@ pub fn simulate_multi_drug_pk(
     let bw100 = eff_bw / 70.0;
 
     let mut cumulative_cpa_mg = 0.0_f64;
+    let mut warned_cd = false;
+    let mut warned_een_aq = false;
+    let mut warned_gel_crust = false;
     for ev in &sorted {
         if ev.compound == CompoundId::CPA && ev.dose_mg > 0.0 {
             cumulative_cpa_mg += ev.dose_mg;
+        }
+        if !warned_cd && ev.vehicle == Some(DepotVehicle::AqueousCyclodextrin) {
+            warned_cd = true;
+            warnings.push(
+                "Cyclodextrin aqueous solution (HPbetaCD/SBEbetaCD) forms NO solid or oily depot: steroid releases in an IV-like ~1h spike and washes out within 24-36h.".to_string(),
+            );
+        }
+        if !warned_een_aq
+            && ev.compound == CompoundId::EEn
+            && matches!(
+                ev.vehicle,
+                Some(DepotVehicle::AqueousMicrocrystal | DepotVehicle::AqueousMicellarEmulsion)
+            )
+        {
+            warned_een_aq = true;
+            warnings.push(
+                "Estradiol enanthate (EEn, melting point 94-96 C) has no commercial human aqueous suspension reference and exhibits high crystal-size/surfactant burst variability compared to oil depots.".to_string(),
+            );
+        }
+        if !warned_gel_crust
+            && ev.route == AdministrationRoute::TransdermalGel
+            && ev.gel_concentration_pct.unwrap_or(0.0) > 0.2
+            && matches!(
+                ev.transdermal_base,
+                None | Some(TransdermalVehicleBase::HydroalcoholicCarbomer)
+            )
+        {
+            warned_gel_crust = true;
+            warnings.push(
+                "High-concentration hydroalcoholic gel (>0.2% w/w) without non-volatile co-solvent/enhancer undergoes ethanol flash-evaporation crystallization on skin, reducing per-mg bioavailability.".to_string(),
+            );
         }
     }
     let cumulative_cpa_grams = cumulative_cpa_mg / 1000.0;

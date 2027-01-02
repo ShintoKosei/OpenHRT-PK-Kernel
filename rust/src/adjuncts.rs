@@ -3,7 +3,10 @@
 use core::f64::consts::LN_2;
 
 use crate::math::{smooth_weight_floor_kg, unit_hypoexponential_kernel};
-use crate::{AdministrationRoute, CompoundId, DoseEvent, HepaticImpairment};
+use crate::{
+    AdministrationRoute, CompoundId, DepotVehicle, DoseEvent, HepaticImpairment,
+    MucosalLiningType, RectalPlacementDepth, SuppositoryBase,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
@@ -246,22 +249,84 @@ pub fn evaluate_progesterone_event(
                 allopregnanolone_index: allo,
             }
         }
-        AdministrationRoute::Rectal => {
-            let g = unit_hypoexponential_kernel(&[0.65, LN_2 / 9.5], tau);
+        AdministrationRoute::Rectal | AdministrationRoute::Vaginal => {
+            let dose_sat = if ev.dose_mg <= 100.0 {
+                1.0
+            } else {
+                (ev.dose_mg / 100.0).powf(-0.54)
+            };
+            let s_base = ev.suppository_base.unwrap_or(if ev.route == AdministrationRoute::Rectal {
+                SuppositoryBase::OilSoftgelCapsule
+            } else {
+                SuppositoryBase::HardFatWitepsol
+            });
+            let (ka, t_half_h, fa) = match s_base {
+                SuppositoryBase::PegMacrogol => (0.85, 7.5, 0.30),
+                SuppositoryBase::HardFatWitepsol => (0.62, 9.2, 0.28),
+                SuppositoryBase::CocoaButter => (0.44, 9.8, 0.26),
+                SuppositoryBase::OilSoftgelCapsule => (0.52, 9.5, 0.27),
+                SuppositoryBase::EmulsifyingFat => (0.28, 14.0, 0.20),
+            };
+            let lining = ev.mucosal_lining.unwrap_or(MucosalLiningType::NativeMucosa);
+            let is_vag = ev.route == AdministrationRoute::Vaginal;
+
+            let ka_eff = if lining == MucosalLiningType::KeratinizedLining {
+                0.14
+            } else if is_vag {
+                ka * 0.55
+            } else {
+                ka
+            };
+            let ke_eff = LN_2 / if is_vag { (t_half_h * 1.6_f64).max(13.5) } else { t_half_h };
+            let f_sys = if is_vag {
+                if lining == MucosalLiningType::ColonicLining {
+                    0.48
+                } else {
+                    0.92
+                }
+            } else if ev.rectal_depth == Some(RectalPlacementDepth::UpperPortal) {
+                0.28
+            } else {
+                0.68
+            };
+            let f_eff = fa
+                * dose_sat
+                * (f_sys + (1.0 - f_sys) * 0.025)
+                * if lining == MucosalLiningType::KeratinizedLining {
+                    0.45
+                } else {
+                    1.0
+                };
+
+            let g = match ev.retention_hours {
+                Some(ret) if ret > 0.0 && tau > ret => {
+                    let g_at_ret = unit_hypoexponential_kernel(&[ka_eff, ke_eff], ret);
+                    g_at_ret * (-ke_eff * (tau - ret)).exp()
+                }
+                _ => unit_hypoexponential_kernel(&[ka_eff, ke_eff], tau),
+            };
+
+            let p4 = ((ev.dose_mg * f_eff * 1e3) / cl_sys_lh) * g;
+            let portal_fraction = (1.0 - f_sys) * fa * dose_sat;
+            let allo = (ev.dose_mg / 100.0) * (0.35 + 11.0 * portal_fraction) * g;
             ProgesteroneResult {
-                progesterone_ng_ml: ((ev.dose_mg * 0.21 * 1e3) / cl_sys_lh) * g,
-                allopregnanolone_index: 0.4 * g,
-            }
-        }
-        AdministrationRoute::Vaginal => {
-            let g = unit_hypoexponential_kernel(&[0.18, LN_2 / 21.0], tau);
-            ProgesteroneResult {
-                progesterone_ng_ml: ((ev.dose_mg * 0.24 * 1e3) / cl_sys_lh) * g,
-                allopregnanolone_index: 0.2 * g,
+                progesterone_ng_ml: p4,
+                allopregnanolone_index: allo,
             }
         }
         AdministrationRoute::InjectionIm | AdministrationRoute::InjectionSc => {
-            let g = unit_hypoexponential_kernel(&[0.11, LN_2 / 24.0], tau);
+            if ev.vehicle == Some(DepotVehicle::AqueousCyclodextrin) {
+                let g_cd = unit_hypoexponential_kernel(&[1.85, LN_2 / 7.5], tau);
+                return ProgesteroneResult {
+                    progesterone_ng_ml: ((ev.dose_mg * 0.92 * 1e3) / cl_sys_lh) * g_cd,
+                    allopregnanolone_index: 0.6 * g_cd,
+                };
+            }
+            let veh_mod = ev
+                .vehicle
+                .map(|v| v.rate_factor_relative_to(DepotVehicle::SesameOil))
+                .unwrap_or(1.0);
+            let g = unit_hypoexponential_kernel(&[0.11 * veh_mod, LN_2 / 24.0], tau);
             ProgesteroneResult {
                 progesterone_ng_ml: ((ev.dose_mg * 0.88 * 1e3) / cl_sys_lh) * g,
                 allopregnanolone_index: 0.5 * g,

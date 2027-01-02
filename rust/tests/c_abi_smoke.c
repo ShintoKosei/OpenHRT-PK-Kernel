@@ -53,6 +53,14 @@ int main(void) {
         .co_application = 0,
         .patch_release_ug_per_day = 0.0,
         .patch_id_num = 0,
+        .concentration_mg_ml = 0.0,
+        .crystal_particle_um = 0.0,
+        .gel_concentration_pct = 0.0,
+        .retention_hours = 0.0,
+        .transdermal_base = 0,
+        .suppository_base = 0,
+        .rectal_depth = 0,
+        .mucosal_lining = 0,
     };
 
     OpenHrtSimBufferC sim = openhrt_simulate_multi_drug_pk(&ev, 1, profile, 0.0, 240.0, 600);

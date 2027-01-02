@@ -1,5 +1,5 @@
 /**
- * OpenHRT-PK-Kernel v1.0.0
+ * OpenHRT-PK-Kernel v1.1.0
  *
  * Next-generation, zero-dependency, multi-drug & multi-route pharmacokinetic (PK),
  * pharmacodynamic (PD), multi-ligand SHBG equilibrium, and Fisher-identifiability-gated
@@ -71,12 +71,17 @@ export type AdministrationRoute =
   | 'nasal';
 
 export type DepotVehicle =
-  | 'sesame_oil'            // USP Delestrogen reference (~45-55 cP)
-  | 'cottonseed_oil'        // USP Depo-Estradiol (~50 cP)
-  | 'castor_oil'            // Progynon Depot / Nebido (~650-1000 cP, slow release)
-  | 'peanut_sunflower_oil'  // Oriowo 1980 arachis / commercial sunflower
-  | 'mct_oil'               // Viscoleo / Miglyol 812 (~25-30 cP, rapid release)
-  | 'aqueous_microcrystal'; // Cyclofem / Lunelle EC microcrystalline suspension
+  | 'sesame_oil'                // USP reference LCT (~35 cP @ 37C, 23d depot clearance)
+  | 'cottonseed_oil'            // USP Depo-Estradiol (~36 cP @ 37C)
+  | 'castor_oil'                // Progynon Depot / Nebido (~218 cP @ 40C, H-bond retention)
+  | 'peanut_sunflower_oil'      // Oriowo 1980 arachis / sunflower LCT (~35 cP @ 37C)
+  | 'grapeseed_oil'             // Compounded LCT (~32 cP @ 37C)
+  | 'olive_oil'                 // Compounded LCT (~40 cP @ 38C)
+  | 'mct_oil'                   // Viscoleo / Miglyol 812 (~18 cP @ 37C, 14d rapid depot clearance)
+  | 'ethyl_oleate'              // Ultra-low viscosity monoester (~3.9 cP, rapid sheet spreading)
+  | 'aqueous_microcrystal'      // Solid crystal suspension (Noyes-Whitney lattice dissolution: EC/EB/E2/EV/EEn)
+  | 'aqueous_cyclodextrin'      // Water-soluble HPbetaCD/SBEbetaCD inclusion complex (1h IV-like spike, NO depot!)
+  | 'aqueous_micellar_emulsion';// Tween-80 / PG surfactant aqueous dispersion (high burst + precipitated tail)
 
 export type InjectionSite =
   | 'gluteal'
@@ -96,6 +101,31 @@ export type TopicalCoApplication =
   | 'chemical_sunscreen'    // FDA Divigel NDA 022038: +15% to +35% penetration boost
   | 'occlusive_moisturizer';
 
+export type TransdermalVehicleBase =
+  | 'hydroalcoholic_carbomer' // Oestrogel/EstroGel 0.06% (EtOH + Carbomer, no lipophilic enhancer)
+  | 'propylene_glycol_gel'    // Divigel/Sandrena/Estreva 0.1% (EtOH + PG)
+  | 'ipm_enhanced_gel'        // Compounded EtOH + Isopropyl Myristate (1-5% IPM non-volatile enhancer)
+  | 'terpene_oleic_gel'       // Compounded d-limonene / cineole / niaouli / oleic acid + PG/EtOH
+  | 'transcutol_gel'          // DEGEE (Transcutol P) high-solubility SC-depot gel
+  | 'cream_emulsion'          // Oil-in-water cream (VersaBase/Pentravan: 7x lower peak flux, slower Tmax)
+  | 'octisalate_spray';       // Metered-dose spray (Lenzetto/Evamist 1.7% E2 + octisalate: lower Cavg/mg)
+
+export type SuppositoryBase =
+  | 'hard_fat_witepsol'       // Semi-synthetic hard fat (Witepsol H15/W35, Cyclogest: Tmax ~3.1h)
+  | 'cocoa_butter'            // Butyrum cacao (Mircioiu 1998: Tmax ~4-5h, t1/2 ~9.5h, sub-linear >100mg)
+  | 'emulsifying_fat'         // Massa estarinum (Mircioiu 1998: slower t1/2 ~14h, lower Cmax)
+  | 'oil_softgel_capsule'     // Micronized steroid in oil softgel (Prometrium/Utrogestan / punctured oral cap)
+  | 'peg_macrogol';           // Hydrophilic PEG 1000/4000 water-soluble base (rapid aqueous dissolution)
+
+export type RectalPlacementDepth =
+  | 'lower_middle'            // Inferior/middle rectal veins -> IVC systemic bypass (f_sys ~ 0.68)
+  | 'upper_portal';           // Superior rectal vein -> inferior mesenteric -> hepatic portal vein (f_sys ~ 0.28)
+
+export type MucosalLiningType =
+  | 'native_mucosa'           // Non-keratinized stratified squamous mucosa (high rapid permeability)
+  | 'keratinized_lining'      // Skin-lined surface (behaves as thin-SC high-permeability transdermal barrier)
+  | 'colonic_lining';         // Columnar colonic epithelium with partial mesenteric portal venous drainage
+
 export type AssayPlatform =
   | 'lc_ms_ms'                  // Liquid chromatography-tandem mass spectrometry (gold standard)
   | 'roche_elecsys_iii'         // Cirrincione 2022: -14% oral, -13% patch, -3% injection
@@ -110,7 +140,8 @@ export type CalibrationRouteBucket =
   | 'e2_patch'
   | 'e2_gel'
   | 'e2_oral'
-  | 'e2_sublingual';
+  | 'e2_sublingual'
+  | 'e2_suppository';
 
 export interface PatientProfile {
   readonly bodyWeightKg: number;
@@ -137,6 +168,10 @@ export interface DoseEvent {
   /** Co-solvent percentage (0..1, e.g. 0.10 for 10% benzyl alcohol, 0.20 for 20% benzyl benzoate). */
   readonly benzylAlcoholFraction?: number;
   readonly benzylBenzoateFraction?: number;
+  /** Vial concentration in mg/mL (e.g. 5, 10, 20, 40, 50); auto-computes injectionVolumeMl = doseMg / concentrationMgMl. */
+  readonly concentrationMgMl?: number;
+  /** Median solid crystal diameter d50 in um for aqueous_microcrystal suspensions (default 25 um; coarse DIY 60-100 um). */
+  readonly crystalParticleUm?: number;
 
   // Oral / Sublingual / Rectal options
   readonly withFood?: boolean;
@@ -151,10 +186,21 @@ export interface DoseEvent {
   /** Optional time in hours after gel application when skin was washed (FDA NDA 022038 wash-off). */
   readonly washAfterHours?: number;
   readonly coApplication?: TopicalCoApplication;
+  /** Gel / cream / spray vehicle base & enhancer system (default 'hydroalcoholic_carbomer'). */
+  readonly transdermalBase?: TransdermalVehicleBase;
+  /** Formulation strength in % w/w (e.g. 0.06 Oestrogel, 0.1 Divigel, 0.5-1.0 high-strength compounded gel). */
+  readonly gelConcentrationPct?: number;
   /** Nominal patch delivery rate in ug/day (e.g. 100 for 100 ug/day Climara/Vivelle). */
   readonly patchReleaseUgPerDay?: number;
   /** Explicit patch instance identifier for pairing patch_remove events cleanly. */
   readonly patchId?: string;
+
+  // Suppository / Mucosal options (E2 & P4)
+  readonly suppositoryBase?: SuppositoryBase;
+  readonly rectalDepth?: RectalPlacementDepth;
+  /** Hours retained before expulsion/defecation (truncates remaining unabsorbed depot via 1 - exp(-ka * t_ret)). */
+  readonly retentionHours?: number;
+  readonly mucosalLining?: MucosalLiningType;
 }
 
 export interface LabObservation {
@@ -499,17 +545,55 @@ const T_INJECTABLE_SPECS: Readonly<Record<'TC' | 'TE' | 'TU', InjectableEsterSpe
   },
 };
 
+/**
+ * Oil-depot disappearance & partition release multiplier relative to reference oil.
+ * Grounded in Larsen et al. 2001 / Larsen & Larsen 2009 (AAPS J., PMC2782087): oil disappearance
+ * half-life (Viscoleo/MCT 14d vs Castor 20d / Sesame 23d) + interfacial spreading govern k1,
+ * rather than naive 1/viscosity Stokes-Einstein scaling.
+ */
 function vehicleRateFactor(actual: DepotVehicle, reference: DepotVehicle): number {
   const table: Readonly<Record<DepotVehicle, number>> = {
-    castor_oil: 0.74,
+    castor_oil: 0.74,                // Ricinoleic hydroxyl H-bonding + slow tissue clearance
+    olive_oil: 0.95,
     cottonseed_oil: 0.98,
     sesame_oil: 1.00,
-    peanut_sunflower_oil: 1.16,
-    mct_oil: 1.62,
-    aqueous_microcrystal: 3.20,
+    grapeseed_oil: 1.10,
+    peanut_sunflower_oil: 1.16,      // Oriowo 1980 arachis / commercial sunflower
+    mct_oil: 1.58,                   // Miglyol 812 / Viscoleo (14d depot clearance, spikier curve)
+    ethyl_oleate: 1.88,              // Ultra-low viscosity (3.9 cP) monoester -> wide fascicle sheet spreading
+    aqueous_microcrystal: 1.00,      // Handled by dedicated Noyes-Whitney crystal lattice table
+    aqueous_cyclodextrin: 1.00,      // Handled by dedicated HPbetaCD rapid dissociation branch
+    aqueous_micellar_emulsion: 1.00, // Handled by dedicated Tween-80/PG micellar burst branch
   };
   return table[actual] / table[reference];
 }
+
+/**
+ * Aqueous microcrystalline suspension parameters governed by crystal lattice melting point (Tm),
+ * aqueous saturation solubility (Cs), and Noyes-Whitney specific surface area (1 / d50):
+ * - EB (Tm ~195 C, Cs = 0.4 mg/L, Agofollin Depot): dense crystal lattice dissolves MUCH slower than EB in oil
+ *   (duration 16-21 days vs 4-6 days in oil; Kuhl 2005 / TFS Aqueous Suspensions)!
+ * - E2 unesterified (Tm ~178 C, Cs = 3.9 mg/L, Aquadiol): 2-7 day micropellet depot vs <1d in oil.
+ * - EC (Tm ~152 C, Cyclofem/Lunelle): Tmax ~1.2-1.6 d, terminal t1/2 = 5.1 d.
+ * - EV (Tm ~144 C): intermediate crystalline stability.
+ * - EEn (Tm ~94-96 C): low melting point -> weaker crystal lattice, faster/more variable dissolution & oiling-out risk.
+ */
+interface AqueousCrystalSpec {
+  readonly bioavailability: number;
+  readonly fastFraction: number;
+  readonly kDissFast: number; // h^-1 at reference d50 = 25 um
+  readonly kDissSlow: number; // h^-1 at reference d50 = 25 um
+  readonly kHydrolysis: number;
+}
+
+const E2_AQUEOUS_CRYSTAL_SPECS: Readonly<Record<'E2' | 'EB' | 'EV' | 'EC' | 'EEn' | 'EU', AqueousCrystalSpec>> = {
+  E2:  { bioavailability: 0.84, fastFraction: 0.38, kDissFast: 0.085, kDissSlow: 0.0240, kHydrolysis: 4.50 },
+  EB:  { bioavailability: 0.82, fastFraction: 0.16, kDissFast: 0.032, kDissSlow: 0.0056, kHydrolysis: 0.11 }, // t1/2 ~5.1d (16-21d duration!)
+  EV:  { bioavailability: 0.80, fastFraction: 0.24, kDissFast: 0.055, kDissSlow: 0.0095, kHydrolysis: 0.07 },
+  EC:  { bioavailability: 0.80, fastFraction: 0.22, kDissFast: 0.068, kDissSlow: 0.0058, kHydrolysis: 0.055 }, // Cyclofem anchor
+  EEn: { bioavailability: 0.78, fastFraction: 0.30, kDissFast: 0.048, kDissSlow: 0.0078, kHydrolysis: 0.022 }, // Low MP 95C -> faster burst than EEn oil!
+  EU:  { bioavailability: 0.70, fastFraction: 0.35, kDissFast: 0.035, kDissSlow: 0.0045, kHydrolysis: 0.015 },
+};
 
 function sitePerfusionFactor(site: InjectionSite | undefined, route: AdministrationRoute): number {
   const effectiveSite = site ?? (route === 'injection_sc' ? 'abdominal_sc' : 'gluteal');
@@ -537,13 +621,57 @@ export function transdermalGelBioavailability(
   event: DoseEvent,
 ): { readonly effectiveF: number; readonly kAbsPerHour: number } {
   const site = event.skinSite ?? 'forearm';
+  const baseType: TransdermalVehicleBase = event.transdermalBase ?? 'hydroalcoholic_carbomer';
+
   const siteMultiplier: Readonly<Record<SkinApplicationSite, number>> = {
     forearm: 1.00,
-    abdomen: 0.94,
+    abdomen: 0.90,
     thigh: 0.96,
     axilla: 1.75,
     scrotal_genital: 4.80,
   };
+
+  // Vehicle & penetration enhancer multipliers grounded in human clinical & IVPT studies:
+  // - PG gel (Divigel/Estreva 0.1%): ~1.18x over plain Carbomer gel
+  // - IPM (AndroGel / compounded IPM+EtOH): persistent non-volatile SC lipid fluidizer (~1.55x)
+  // - Terpenes/Oleic acid (d-limonene / niaouli / cineole / Fortesta): strong SC lamellar disruptor (~1.85x in vivo)
+  // - Transcutol P (DEGEE): high solvency prevents crystallization + builds intracutaneous SC depot (~1.12x, slower ka)
+  // - Cream emulsion (VersaBase/Pentravan o/w): 7x lower peak flux in IVPT (PMC12030386), delayed Tmax, ~0.68x F
+  // - Octisalate spray (Lenzetto 1.7% SmPC): ~0.35x F per mg vs Divigel (Cavg 11.6 vs 39 pg/mL/mg), slow 18h Tmax
+  const baseEnhancerMult: Readonly<Record<TransdermalVehicleBase, number>> = {
+    hydroalcoholic_carbomer: 1.00,
+    propylene_glycol_gel: 1.18,
+    ipm_enhanced_gel: 1.55,
+    terpene_oleic_gel: 1.85,
+    transcutol_gel: 1.12,
+    cream_emulsion: 0.68,
+    octisalate_spray: 0.36,
+  };
+
+  const baseKaMap: Readonly<Record<TransdermalVehicleBase, number>> = {
+    hydroalcoholic_carbomer: 0.040,
+    propylene_glycol_gel: 0.046,
+    ipm_enhanced_gel: 0.052,
+    terpene_oleic_gel: 0.060,
+    transcutol_gel: 0.032,
+    cream_emulsion: 0.021,   // Slow partition out of emulsion oil droplets (Tmax ~6-10h)
+    octisalate_spray: 0.026, // Deep SC octisalate depot (Lenzetto Tmax ~18-20h, >7d washout)
+  };
+
+  // Higuchi flash-evaporation crystallization penalty (PMC6311647):
+  // High-strength custom gels (>0.2% w/w, e.g. 0.5-1.0% DIY hand-sanitizer gels) without a non-volatile
+  // solubilizer (IPM, Transcutol, or PG) nucleate an inert white microcrystal crust as ethanol flashes off in <90s!
+  let crystalPenalty = 1.0;
+  if (event.gelConcentrationPct && event.gelConcentrationPct > 0.15) {
+    const excessRatio = event.gelConcentrationPct / 0.15;
+    if (baseType === 'hydroalcoholic_carbomer') {
+      crystalPenalty = Math.max(0.42, Math.pow(excessRatio, -0.45));
+    } else if (baseType === 'propylene_glycol_gel') {
+      crystalPenalty = Math.max(0.62, Math.pow(excessRatio, -0.22));
+    } else if (baseType === 'ipm_enhanced_gel' || baseType === 'terpene_oleic_gel' || baseType === 'transcutol_gel') {
+      crystalPenalty = Math.max(0.80, Math.pow(excessRatio, -0.10));
+    }
+  }
 
   let areaFactor = 1.0;
   if (event.areaCm2 && event.areaCm2 > 0 && activeDoseMg > 0) {
@@ -564,13 +692,23 @@ export function transdermalGelBioavailability(
 
   let coAppFactor = 1.0;
   if (event.coApplication === 'chemical_sunscreen') {
-    coAppFactor = 1.25;
+    // Divigel NDA: +25% on gel; Lenzetto SmPC notes -10% when applied 1h post octisalate spray
+    coAppFactor = baseType === 'octisalate_spray' ? 0.90 : 1.25;
   } else if (event.coApplication === 'occlusive_moisturizer') {
     coAppFactor = 1.30;
   }
 
-  const effectiveF = Math.min(0.75, baseBioavailability * siteMultiplier[site] * areaFactor * washFactor * coAppFactor);
-  const kAbsPerHour = site === 'scrotal_genital' ? 0.062 : 0.040;
+  const effectiveF = Math.min(
+    0.78,
+    baseBioavailability *
+      baseEnhancerMult[baseType] *
+      crystalPenalty *
+      siteMultiplier[site] *
+      areaFactor *
+      washFactor *
+      coAppFactor,
+  );
+  const kAbsPerHour = baseKaMap[baseType] * (site === 'scrotal_genital' ? 1.45 : 1.0);
   return { effectiveF, kAbsPerHour };
 }
 
@@ -725,7 +863,11 @@ export function classifyE2RouteBucket(ev: DoseEvent): CalibrationRouteBucket | n
   switch (ev.route) {
     case 'injection_im':
     case 'injection_sc':
-      return ev.vehicle === 'aqueous_microcrystal' ? 'e2_injection_aqueous' : 'e2_injection_oil';
+      return (ev.vehicle === 'aqueous_microcrystal' ||
+        ev.vehicle === 'aqueous_cyclodextrin' ||
+        ev.vehicle === 'aqueous_micellar_emulsion')
+        ? 'e2_injection_aqueous'
+        : 'e2_injection_oil';
     case 'subcutaneous_pellet':
       return 'e2_pellet';
     case 'transdermal_patch':
@@ -737,6 +879,9 @@ export function classifyE2RouteBucket(ev: DoseEvent): CalibrationRouteBucket | n
     case 'sublingual':
     case 'buccal':
       return 'e2_sublingual';
+    case 'rectal':
+    case 'vaginal':
+      return 'e2_suppository';
     default:
       return null;
   }
@@ -768,35 +913,75 @@ export function evaluateEstrogenEventAt(
   const unitScalePgMlHours = ((activeDoseMg * 1e6) / clE2Lh) * ampScale;
 
   if (ev.route === 'injection_im' || ev.route === 'injection_sc') {
-    if (ev.compound === 'EC' && ev.vehicle === 'aqueous_microcrystal') {
-      const fAq = 0.80;
-      const kFast = 0.068 * k1Scale;
-      const kSlow = 0.0058 * k1Scale;
-      const g =
-        0.22 * unitHypoexponentialKernel([kFast, 0.045, 0.055, kSys], tau) +
-        0.78 * unitHypoexponentialKernel([kSlow, 0.045, 0.055, kSys], tau);
-      const e2 = unitScalePgMlHours * fAq * g;
+    const eKey = ev.compound as 'E2' | 'EB' | 'EV' | 'EC' | 'EEn' | 'EU';
+
+    // 1. Water-soluble Cyclodextrin Inclusion Complex (HPbetaCD / SBEbetaCD):
+    // Zero solid depot! Dissociates rapidly upon interstitial dilution -> IV-like 1h peak & <24-36h crash (Prolutex NDA 208562)
+    if (ev.vehicle === 'aqueous_cyclodextrin') {
+      // Once free dissolved ester escapes HPbetaCD into blood without an oil/crystal depot, plasma esterases cleave rapidly
+      const kHydBlood = eKey === 'E2' ? 4.50 : 0.68;
+      const g = unitHypoexponentialKernel([1.65 * k1Scale, kHydBlood, 0.72, kSys], tau);
+      const e2 = unitScalePgMlHours * 0.90 * g;
+      return { estradiolPgMl: e2, estronePgMl: e2 * 0.35, hepaticFirstPassPgMl: 0 };
+    }
+
+    // 2. Surfactant / Micellar / Co-Solvent Aqueous Dispersion (Tween-80 / PG water dispersion of low-MP esters like EEn):
+    // Micelle breakup causes a massive 55% rapid burst (Tmax ~4-8h) + 45% precipitated amorphous/oily droplet tail
+    if (ev.vehicle === 'aqueous_micellar_emulsion') {
+      const cSpec = E2_AQUEOUS_CRYSTAL_SPECS[eKey] ?? E2_AQUEOUS_CRYSTAL_SPECS.EEn;
+      const gBurst = unitHypoexponentialKernel([0.32 * k1Scale, cSpec.kHydrolysis, kSys], tau);
+      const gTail = unitHypoexponentialKernel([cSpec.kDissSlow * 1.35 * k1Scale, 0.045, cSpec.kHydrolysis, kSys], tau);
+      const e2 = unitScalePgMlHours * 0.78 * (0.55 * gBurst + 0.45 * gTail);
       return { estradiolPgMl: e2, estronePgMl: e2 * 0.42, hepaticFirstPassPgMl: 0 };
     }
 
-    const esterKey = (ev.compound === 'E2' ? 'EB' : ev.compound) as 'EB' | 'EV' | 'EC' | 'EEn' | 'EU';
-    const spec = E2_INJECTABLE_SPECS[esterKey];
+    // 3. True Microcrystalline Aqueous Suspension (Cyclofem EC, Agofollin Depot EB, Aquadiol E2, micronized EEn):
+    // Noyes-Whitney surface dissolution scales inversely with crystal diameter d50 (default 25 um)
+    if (ev.vehicle === 'aqueous_microcrystal') {
+      const cSpec = E2_AQUEOUS_CRYSTAL_SPECS[eKey];
+      if (!cSpec) return { estradiolPgMl: 0, estronePgMl: 0, hepaticFirstPassPgMl: 0 };
+      const d50Um = Math.min(200.0, Math.max(5.0, ev.crystalParticleUm ?? 25.0));
+      const sizeFactor = Math.pow(25.0 / d50Um, 0.82) * k1Scale;
+      const g =
+        cSpec.fastFraction * unitHypoexponentialKernel([cSpec.kDissFast * sizeFactor, 0.045, cSpec.kHydrolysis, kSys], tau) +
+        (1.0 - cSpec.fastFraction) * unitHypoexponentialKernel([cSpec.kDissSlow * sizeFactor, 0.045, cSpec.kHydrolysis, kSys], tau);
+      const e2 = unitScalePgMlHours * cSpec.bioavailability * g;
+      return { estradiolPgMl: e2, estronePgMl: e2 * 0.42, hepaticFirstPassPgMl: 0 };
+    }
+
+    // 4. Unesterified E2 in oil solution: rapid oil-to-water escape (<24-36h duration, TFS Aqueous Suspensions)
+    if (eKey === 'E2') {
+      const g = unitHypoexponentialKernel([0.16 * k1Scale, 0.08, kSys], tau);
+      const e2 = unitScalePgMlHours * 0.85 * g;
+      return { estradiolPgMl: e2, estronePgMl: e2 * 0.40, hepaticFirstPassPgMl: 0 };
+    }
+
+    // 5. Esterified Oil Depot (Castor / Sesame / Cottonseed / Grapeseed / Olive / MCT / Ethyl Oleate + BB% / BA%):
+    const spec = E2_INJECTABLE_SPECS[eKey];
     if (!spec) return { estradiolPgMl: 0, estronePgMl: 0, hepaticFirstPassPgMl: 0 };
 
     const veh = ev.vehicle ?? spec.defaultVehicle;
+    const derivedVolMl =
+      ev.injectionVolumeMl ??
+      (ev.concentrationMgMl && ev.concentrationMgMl > 0 ? ev.doseMg / ev.concentrationMgMl : undefined);
+
     const mod =
       vehicleRateFactor(veh, spec.defaultVehicle) *
       sitePerfusionFactor(ev.injectionSite, ev.route) *
-      depotVolumeFactor(ev.injectionVolumeMl, 0.5) *
+      depotVolumeFactor(derivedVolMl, 0.5) *
       k1Scale;
 
     const ba = Math.min(0.20, Math.max(0.0, ev.benzylAlcoholFraction ?? 0.02));
-    const bb = Math.min(0.45, Math.max(0.0, ev.benzylBenzoateFraction ?? 0.10));
+    const bb = Math.min(0.50, Math.max(0.0, ev.benzylBenzoateFraction ?? 0.10));
     const cosolventBoost = 1.0 + 1.8 * Math.max(0, ba - 0.02) + 0.55 * Math.max(0, bb - 0.10);
     const fastFrac = Math.min(0.96, spec.fastFraction * Math.min(1.35, cosolventBoost));
 
+    // High-conc (>=35 mg/mL) + high-BB (>=25%) neat-oil supersaturation slowing on slow tail after 52h co-solvent efflux
+    const concMgMl = ev.concentrationMgMl ?? (derivedVolMl && derivedVolMl > 0 ? ev.doseMg / derivedVolMl : 10.0);
+    const postWashoutPrecipSlowing = (concMgMl >= 35.0 && bb >= 0.25) ? 0.84 : 1.0;
+
     const k1Fast = spec.kDepotFast * mod * cosolventBoost;
-    const k1Slow = spec.kDepotSlow * mod;
+    const k1Slow = spec.kDepotSlow * mod * postWashoutPrecipSlowing;
 
     const gFast = unitHypoexponentialKernel([k1Fast, spec.kLymphatic, spec.kHydrolysis, kSys], tau);
     const gSlow = unitHypoexponentialKernel([k1Slow, spec.kLymphatic, spec.kHydrolysis, kSys], tau);
@@ -870,6 +1055,58 @@ export function evaluateEstrogenEventAt(
     return { estradiolPgMl: e2, estronePgMl: e2 * 0.45, hepaticFirstPassPgMl: 0 };
   }
 
+  if (ev.route === 'rectal' || ev.route === 'vaginal') {
+    // Grounded in Lauritzen 1986 (1 mg rectal E2 -> +620 pg/mL @ 3h, E2:E1 ~ 5:1) & Estrace/Vagifem PK:
+    // Suppository base governs melting/dissolution & oil->mucus partitioning; mucosal saturation compresses doses >0.5mg
+    const sBase: SuppositoryBase = ev.suppositoryBase ?? 'hard_fat_witepsol';
+    const baseSpec: Readonly<Record<SuppositoryBase, { readonly ka: number; readonly ke: number; readonly fa: number }>> = {
+      peg_macrogol:        { ka: 1.05, ke: Math.LN2 / 3.4, fa: 0.58 }, // Rapid hydrophilic dissolution
+      hard_fat_witepsol:   { ka: 0.68, ke: Math.LN2 / 3.9, fa: 0.55 }, // Standard Witepsol pessary (Lauritzen 1986 Tmax ~3.0h, Cmax ~620 pg/mL)
+      cocoa_butter:        { ka: 0.48, ke: Math.LN2 / 5.2, fa: 0.50 }, // Slower lipid-film partition
+      oil_softgel_capsule: { ka: 0.44, ke: Math.LN2 / 5.0, fa: 0.48 }, // Capsule rupture + oil-droplet wetting
+      emulsifying_fat:     { ka: 0.32, ke: Math.LN2 / 7.5, fa: 0.40 }, // Massa estarinum prolonged release
+    };
+    const b = baseSpec[sBase];
+    const lining: MucosalLiningType = ev.mucosalLining ?? 'native_mucosa';
+
+    // Mucosal surface transport sub-linearity above 0.5 mg (Estrace 0.5 mg vs 1.0 mg saturation; Mircioiu 1998)
+    const satExp = ev.route === 'vaginal' ? -0.42 : -0.22;
+    const doseSat = activeDoseMg <= 0.5 ? 1.0 : Math.pow(activeDoseMg / 0.5, satExp);
+
+    // de Boer et al. 1982 venous bypass: F_eff = F_a * [f_sys + (1 - f_sys) * F_hepatic]
+    const fHepatic = 0.04;
+    let fSys = 0.92; // Native vaginal venous plexus drains overwhelmingly to internal iliac -> IVC
+    if (ev.route === 'rectal') {
+      fSys = ev.rectalDepth === 'upper_portal' ? 0.26 : 0.74;
+    } else if (lining === 'colonic_lining') {
+      fSys = 0.45; // Mobilized colonic segment retains mesenteric portal drainage
+    }
+
+    // Keratinized lining behaves like thin-SC high-permeability transdermal skin rather than raw mucosa
+    const kaEff = (lining === 'keratinized_lining' ? 0.14 : b.ka) * k1Scale;
+    const keEff = lining === 'keratinized_lining' ? Math.LN2 / 11.0 : b.ke;
+    const faEff = (lining === 'keratinized_lining' ? 0.28 : b.fa) * doseSat;
+
+    const systemicShare = faEff * fSys;
+    const portalShare = faEff * (1.0 - fSys) * fHepatic;
+    const totalF = Math.min(0.85, systemicShare + portalShare);
+
+    // Optional retention truncation (expulsion/defecation at retentionHours)
+    let g: number;
+    if (ev.retentionHours !== undefined && ev.retentionHours > 0 && tau > ev.retentionHours) {
+      const gAtExpulsion = unitHypoexponentialKernel([kaEff, keEff, kSys], ev.retentionHours);
+      g = gAtExpulsion * Math.exp(-keEff * (tau - ev.retentionHours));
+    } else {
+      g = unitHypoexponentialKernel([kaEff, keEff, kSys], tau);
+    }
+
+    const e2 = unitScalePgMlHours * totalF * g;
+    const hepE2 = unitScalePgMlHours * portalShare * g;
+    // Lauritzen 1986: peripheral caval E1/E2 ~ 0.14 + hepatic portal spillover 5.2 -> net rectal E2:E1 ~ 4.8-5.0
+    const e1 = (e2 - hepE2) * 0.14 + hepE2 * 5.2;
+    return { estradiolPgMl: e2, estronePgMl: e1, hepaticFirstPassPgMl: hepE2 };
+  }
+
   return { estradiolPgMl: 0, estronePgMl: 0, hepaticFirstPassPgMl: 0 };
 }
 
@@ -890,18 +1127,41 @@ function evaluateTestosteroneEventAt(
   const kSys = 3.2;
 
   if (ev.route === 'injection_im' || ev.route === 'injection_sc') {
-    if (ev.compound === 'T') return 0.0;
+    if (ev.vehicle === 'aqueous_cyclodextrin') {
+      const kHydT = ev.compound === 'T' ? 4.50 : 0.72;
+      return unitScaleNgDlHours * 0.90 * unitHypoexponentialKernel([1.65, kHydT, 0.75, kSys], tau);
+    }
+    if (ev.vehicle === 'aqueous_microcrystal' || ev.vehicle === 'aqueous_micellar_emulsion' || ev.compound === 'T') {
+      // Unesterified T suspension (Aquaviron / Sinkula 1978 crystal size scaling) or aqueous ester crystal dispersion
+      const d50Um = Math.min(200.0, Math.max(5.0, ev.crystalParticleUm ?? 35.0));
+      const sizeMod = Math.pow(35.0 / d50Um, 0.82);
+      const isMicellar = ev.vehicle === 'aqueous_micellar_emulsion';
+      const fastF = isMicellar ? 0.55 : 0.28;
+      const kFast = (isMicellar ? 0.30 : 0.055) * sizeMod;
+      const kSlow = (ev.compound === 'T' ? 0.016 : 0.0085) * sizeMod;
+      const g =
+        fastF * unitHypoexponentialKernel([kFast, 0.05, 0.35, kSys], tau) +
+        (1.0 - fastF) * unitHypoexponentialKernel([kSlow, 0.05, 0.35, kSys], tau);
+      return unitScaleNgDlHours * 0.82 * g;
+    }
     const spec = T_INJECTABLE_SPECS[ev.compound as 'TC' | 'TE' | 'TU'];
     const veh = ev.vehicle ?? spec.defaultVehicle;
+    const derivedVolMl =
+      ev.injectionVolumeMl ??
+      (ev.concentrationMgMl && ev.concentrationMgMl > 0 ? ev.doseMg / ev.concentrationMgMl : undefined);
     const scFactor = ev.route === 'injection_sc' ? 0.62 : 1.0;
+    const ba = Math.min(0.20, Math.max(0.0, ev.benzylAlcoholFraction ?? 0.02));
+    const bb = Math.min(0.50, Math.max(0.0, ev.benzylBenzoateFraction ?? 0.15));
+    const cosolventBoost = 1.0 + 1.5 * Math.max(0, ba - 0.02) + 0.45 * Math.max(0, bb - 0.15);
     const mod =
       vehicleRateFactor(veh, spec.defaultVehicle) *
       sitePerfusionFactor(ev.injectionSite, ev.route) *
-      depotVolumeFactor(ev.injectionVolumeMl, 1.0) *
+      depotVolumeFactor(derivedVolMl, 1.0) *
       scFactor;
+    const fastF = Math.min(0.95, spec.fastFraction * Math.min(1.30, cosolventBoost));
     const g =
-      spec.fastFraction * unitHypoexponentialKernel([spec.kDepotFast * mod, spec.kLymphatic, spec.kHydrolysis, kSys], tau) +
-      (1.0 - spec.fastFraction) * unitHypoexponentialKernel([spec.kDepotSlow * mod, spec.kLymphatic, spec.kHydrolysis, kSys], tau);
+      fastF * unitHypoexponentialKernel([spec.kDepotFast * mod * cosolventBoost, spec.kLymphatic, spec.kHydrolysis, kSys], tau) +
+      (1.0 - fastF) * unitHypoexponentialKernel([spec.kDepotSlow * mod, spec.kLymphatic, spec.kHydrolysis, kSys], tau);
     return unitScaleNgDlHours * spec.bioavailability * g;
   }
 
@@ -1066,18 +1326,52 @@ function evaluateProgesteroneEvent(
     return { progesteroneNgMl: p4, allopregnanoloneIndex: alloIdx };
   }
 
-  if (ev.route === 'rectal') {
-    const g = unitHypoexponentialKernel([0.65, Math.LN2 / 9.5], tau);
-    return { progesteroneNgMl: ((ev.doseMg * 0.21 * 1e3) / clSysLh) * g, allopregnanoloneIndex: 0.4 * g };
-  }
+  if (ev.route === 'rectal' || ev.route === 'vaginal') {
+    // Mircioiu et al. 1998 (PMID 9842982) + Chakmakjian 1987 (PMID 3612635) + Cyclogest/Utrogestan SmPC:
+    // Non-linear mucosal saturation above 100 mg (AUC_200 / AUC_100 = 1.37 -> exponent -0.54 on F above 100 mg!)
+    const doseSat = ev.doseMg <= 100.0 ? 1.0 : Math.pow(ev.doseMg / 100.0, -0.54);
+    const sBase: SuppositoryBase = ev.suppositoryBase ?? (ev.route === 'rectal' ? 'oil_softgel_capsule' : 'hard_fat_witepsol');
 
-  if (ev.route === 'vaginal') {
-    const g = unitHypoexponentialKernel([0.18, Math.LN2 / 21.0], tau);
-    return { progesteroneNgMl: ((ev.doseMg * 0.24 * 1e3) / clSysLh) * g, allopregnanoloneIndex: 0.2 * g };
+    const p4BaseSpec: Readonly<Record<SuppositoryBase, { readonly ka: number; readonly tHalfH: number; readonly fa: number }>> = {
+      peg_macrogol:        { ka: 0.85, tHalfH: 7.5,  fa: 0.30 },
+      hard_fat_witepsol:   { ka: 0.62, tHalfH: 9.2,  fa: 0.28 }, // Cyclogest Tmax ~3.1h
+      cocoa_butter:        { ka: 0.44, tHalfH: 9.8,  fa: 0.26 }, // Butyrum cacao Tmax ~4-6h, t1/2 9-10h
+      oil_softgel_capsule: { ka: 0.52, tHalfH: 9.5,  fa: 0.27 }, // Punctured/wetted Utrogestan/Prometrium softgel
+      emulsifying_fat:     { ka: 0.28, tHalfH: 14.0, fa: 0.20 }, // Massa estarinum t1/2 = 14h
+    };
+    const b = p4BaseSpec[sBase];
+    const lining: MucosalLiningType = ev.mucosalLining ?? 'native_mucosa';
+    const isVag = ev.route === 'vaginal';
+
+    // Vaginal depot exhibits longer mucosal reservoir retention; rectal lower/middle has ~2x 0-8h AUC (Chakmakjian 1987)
+    const kaEff = lining === 'keratinized_lining' ? 0.14 : (isVag ? b.ka * 0.55 : b.ka);
+    const keEff = Math.LN2 / (isVag ? Math.max(13.5, b.tHalfH * 1.6) : b.tHalfH);
+    const fSys = isVag ? (lining === 'colonic_lining' ? 0.48 : 0.92) : (ev.rectalDepth === 'upper_portal' ? 0.28 : 0.68);
+    const fEff = b.fa * doseSat * (fSys + (1.0 - fSys) * 0.025) * (lining === 'keratinized_lining' ? 0.45 : 1.0);
+
+    let g: number;
+    if (ev.retentionHours !== undefined && ev.retentionHours > 0 && tau > ev.retentionHours) {
+      const gAtRet = unitHypoexponentialKernel([kaEff, keEff], ev.retentionHours);
+      g = gAtRet * Math.exp(-keEff * (tau - ev.retentionHours));
+    } else {
+      g = unitHypoexponentialKernel([kaEff, keEff], tau);
+    }
+
+    const p4 = ((ev.doseMg * fEff * 1e3) / clSysLh) * g;
+    // Portal-drained fraction converts via hepatic 5alpha-reductase into GABA-A active allopregnanolone!
+    const portalFraction = (1.0 - fSys) * b.fa * doseSat;
+    const alloIdx = (ev.doseMg / 100.0) * (0.35 + 11.0 * portalFraction) * g;
+    return { progesteroneNgMl: p4, allopregnanoloneIndex: alloIdx };
   }
 
   if (ev.route === 'injection_im' || ev.route === 'injection_sc') {
-    const g = unitHypoexponentialKernel([0.11, Math.LN2 / 24.0], tau);
+    if (ev.vehicle === 'aqueous_cyclodextrin') {
+      // Prolutex / Lubion 25 mg P4-HPbetaCD SC/IM (FDA NDA 208562): Tmax ~1.0h vs ~7h in oil!
+      const gCd = unitHypoexponentialKernel([1.85, Math.LN2 / 7.5], tau);
+      return { progesteroneNgMl: ((ev.doseMg * 0.92 * 1e3) / clSysLh) * gCd, allopregnanoloneIndex: 0.6 * gCd };
+    }
+    const vehMod = ev.vehicle ? vehicleRateFactor(ev.vehicle, 'sesame_oil') : 1.0;
+    const g = unitHypoexponentialKernel([0.11 * vehMod, Math.LN2 / 24.0], tau);
     return { progesteroneNgMl: ((ev.doseMg * 0.88 * 1e3) / clSysLh) * g, allopregnanoloneIndex: 0.5 * g };
   }
 
@@ -1333,6 +1627,7 @@ const ALL_BUCKETS: readonly CalibrationRouteBucket[] = [
   'e2_gel',
   'e2_oral',
   'e2_sublingual',
+  'e2_suppository',
 ];
 
 export function assayBiasAndFloor(
@@ -1718,8 +2013,29 @@ export function simulateMultiDrugPK(
   const bw100 = effBw / 70.0;
 
   let cumulativeCpaMg = 0.0;
+  let warnedCd = false;
+  let warnedEEnAq = false;
+  let warnedGelCrust = false;
   for (const ev of sorted) {
     if (ev.compound === 'CPA' && ev.doseMg > 0) cumulativeCpaMg += ev.doseMg;
+    if (!warnedCd && ev.vehicle === 'aqueous_cyclodextrin') {
+      warnedCd = true;
+      warnings.push(
+        'Cyclodextrin aqueous solution (HPbetaCD/SBEbetaCD) forms NO solid or oily depot: steroid releases in an IV-like ~1h spike and washes out within 24-36h.',
+      );
+    }
+    if (!warnedEEnAq && ev.compound === 'EEn' && (ev.vehicle === 'aqueous_microcrystal' || ev.vehicle === 'aqueous_micellar_emulsion')) {
+      warnedEEnAq = true;
+      warnings.push(
+        'Estradiol enanthate (EEn, melting point 94-96 C) has no commercial human aqueous suspension reference and exhibits high crystal-size/surfactant burst variability compared to oil depots.',
+      );
+    }
+    if (!warnedGelCrust && ev.route === 'transdermal_gel' && (ev.gelConcentrationPct ?? 0) > 0.2 && (!ev.transdermalBase || ev.transdermalBase === 'hydroalcoholic_carbomer')) {
+      warnedGelCrust = true;
+      warnings.push(
+        'High-concentration hydroalcoholic gel (>0.2% w/w) without non-volatile co-solvent/enhancer undergoes ethanol flash-evaporation crystallization on skin, reducing per-mg bioavailability.',
+      );
+    }
   }
   const cumulativeCpaGrams = cumulativeCpaMg / 1000.0;
   const cpaMeningiomaRiskTier =
@@ -1940,6 +2256,7 @@ const ROUTE_UNCERTAINTY_PRIORS: Readonly<Record<CalibrationRouteBucket, RouteUnc
   e2_gel:               { sigmaLogAmp: 0.62, sigmaLogK1: 0.34, rhoAmpK1: -0.12, sigmaIntraLog: 0.19 },
   e2_oral:              { sigmaLogAmp: 0.56, sigmaLogK1: 0.26, rhoAmpK1: -0.08, sigmaIntraLog: 0.16 },
   e2_sublingual:        { sigmaLogAmp: 0.50, sigmaLogK1: 0.46, rhoAmpK1: -0.20, sigmaIntraLog: 0.24 },
+  e2_suppository:       { sigmaLogAmp: 0.54, sigmaLogK1: 0.40, rhoAmpK1: -0.18, sigmaIntraLog: 0.22 },
 };
 
 /** Radical-inverse Halton low-discrepancy sequence in (0, 1) for prime base `b`. */

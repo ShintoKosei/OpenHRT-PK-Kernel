@@ -15,11 +15,12 @@ pub use crate::ffi::{
 use crate::uncertainty::compute_prediction_intervals;
 use crate::{
     simulate_multi_drug_pk, AdministrationRoute, CompoundId, DepotVehicle, DoseEvent,
-    HepaticImpairment, InjectionSite, PatientProfile, PredictionIntervalOptions,
-    SimulationOptions, SkinApplicationSite, UncertaintyEngineMethod,
+    HepaticImpairment, InjectionSite, MucosalLiningType, PatientProfile,
+    PredictionIntervalOptions, RectalPlacementDepth, SimulationOptions, SkinApplicationSite,
+    SuppositoryBase, TransdermalVehicleBase, UncertaintyEngineMethod,
 };
 
-const WASM_EVENT_STRIDE: usize = 10;
+const WASM_EVENT_STRIDE: usize = 18;
 const WASM_PROFILE_LEN: usize = 6;
 const WASM_OUT_STRIDE: usize = 6;
 
@@ -113,6 +114,11 @@ fn decode_events_flat(events: &[f64], event_count: usize) -> Vec<DoseEvent> {
             4 => Some(DepotVehicle::MctOil),
             5 => Some(DepotVehicle::AqueousMicrocrystal),
             6 => Some(DepotVehicle::SesameOil),
+            7 => Some(DepotVehicle::GrapeseedOil),
+            8 => Some(DepotVehicle::OliveOil),
+            9 => Some(DepotVehicle::EthylOleate),
+            10 => Some(DepotVehicle::AqueousCyclodextrin),
+            11 => Some(DepotVehicle::AqueousMicellarEmulsion),
             _ => None,
         };
         ev.injection_site = match row[5] as u32 {
@@ -139,6 +145,48 @@ fn decode_events_flat(events: &[f64], event_count: usize) -> Vec<DoseEvent> {
         ev.with_food = match row[9] as i32 {
             0 => Some(false),
             1 => Some(true),
+            _ => None,
+        };
+        // v1.1.0 compounded formulation fields (indices 10..17; 0 = unset)
+        if row[10] > 0.0 {
+            ev.concentration_mg_ml = Some(row[10]);
+        }
+        if row[11] > 0.0 {
+            ev.crystal_particle_um = Some(row[11]);
+        }
+        if row[12] > 0.0 {
+            ev.gel_concentration_pct = Some(row[12]);
+        }
+        if row[13] > 0.0 {
+            ev.retention_hours = Some(row[13]);
+        }
+        ev.transdermal_base = match row[14] as u32 {
+            1 => Some(TransdermalVehicleBase::HydroalcoholicCarbomer),
+            2 => Some(TransdermalVehicleBase::PropyleneGlycolGel),
+            3 => Some(TransdermalVehicleBase::IpmEnhancedGel),
+            4 => Some(TransdermalVehicleBase::TerpeneOleicGel),
+            5 => Some(TransdermalVehicleBase::TranscutolGel),
+            6 => Some(TransdermalVehicleBase::CreamEmulsion),
+            7 => Some(TransdermalVehicleBase::OctisalateSpray),
+            _ => None,
+        };
+        ev.suppository_base = match row[15] as u32 {
+            1 => Some(SuppositoryBase::HardFatWitepsol),
+            2 => Some(SuppositoryBase::CocoaButter),
+            3 => Some(SuppositoryBase::EmulsifyingFat),
+            4 => Some(SuppositoryBase::OilSoftgelCapsule),
+            5 => Some(SuppositoryBase::PegMacrogol),
+            _ => None,
+        };
+        ev.rectal_depth = match row[16] as u32 {
+            1 => Some(RectalPlacementDepth::LowerMiddle),
+            2 => Some(RectalPlacementDepth::UpperPortal),
+            _ => None,
+        };
+        ev.mucosal_lining = match row[17] as u32 {
+            1 => Some(MucosalLiningType::NativeMucosa),
+            2 => Some(MucosalLiningType::KeratinizedLining),
+            3 => Some(MucosalLiningType::ColonicLining),
             _ => None,
         };
         out.push(ev);
@@ -305,7 +353,10 @@ mod tests {
             openhrt_wasm_free(ptr, 160);
         }
 
-        let events: [f64; 10] = [0.0, 2.0, 0.0, 5.0, 6.0, 0.0, 0.0, 0.0, 0.0, -1.0];
+        let events: [f64; 18] = [
+            0.0, 2.0, 0.0, 5.0, 6.0, 0.0, 0.0, 0.0, 0.0, -1.0,
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        ];
         let profile: [f64; 6] = [70.0, 43.0, 45.0, 0.0, 0.0, 0.0];
         let mut out = vec![0.0_f64; 512 * 6];
         let n = unsafe {
