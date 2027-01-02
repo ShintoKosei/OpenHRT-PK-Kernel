@@ -40,6 +40,13 @@ public enum PresetRiskTier: String, Sendable, Codable, CaseIterable {
     case criticalSpike = "critical_spike"
 }
 
+public enum EvidenceTier: String, Sendable, Codable, CaseIterable {
+    case tierAHumanPk = "tier_a_human_pk"
+    case tierBAnimalOrIvpt = "tier_b_animal_or_ivpt"
+    case tierCIndirectLiterature = "tier_c_indirect_literature"
+    case tierDMechanisticPrior = "tier_d_mechanistic_prior"
+}
+
 public struct FormulationPresetDefaults: Sendable, Codable, Equatable {
     public let vehicle: DepotVehicle?
     public let concentrationMgMl: Double?
@@ -87,6 +94,7 @@ public struct FormulationPreset: Sendable, Codable, Equatable, Identifiable {
     public let defaultRoutes: [AdministrationRoute]
     public let appearance: PhysicalAppearanceHint
     public let riskTier: PresetRiskTier
+    public let evidenceTier: EvidenceTier
     public let title: BilingualText
     public let subtitle: BilingualText
     public let defaults: FormulationPresetDefaults
@@ -129,6 +137,7 @@ public enum FormulationPresets {
             defaultRoutes: [.injectionIM, .injectionSC],
             appearance: .clearMediumOil,
             riskTier: .standard,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "标准植物长链油剂（芝麻油 / 棉籽油，20 mg/mL）",
                 en: "Standard LCT Oil Solution (Sesame / Cottonseed, 20 mg/mL)"
@@ -152,6 +161,7 @@ public enum FormulationPresets {
             defaultRoutes: [.injectionIM],
             appearance: .viscousOil,
             riskTier: .standard,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "高黏度蓖麻油缓释储库（Castor Oil，10 mg/mL）",
                 en: "High-Viscosity Castor Oil Depot (10 mg/mL)"
@@ -175,6 +185,7 @@ public enum FormulationPresets {
             defaultRoutes: [.injectionSC, .injectionIM],
             appearance: .clearMediumOil,
             riskTier: .caution,
+            evidenceTier: .tierCIndirectLiterature,
             title: BilingualText(
                 zhCN: "自配高浓度 MCT 中链油剂（40 mg/mL + 20% BB）",
                 en: "Compounded High-Conc MCT Oil (40 mg/mL + 20% BB)"
@@ -201,6 +212,7 @@ public enum FormulationPresets {
             defaultRoutes: [.injectionIM, .injectionSC],
             appearance: .ultraThinOil,
             riskTier: .caution,
+            evidenceTier: .tierCIndirectLiterature,
             title: BilingualText(
                 zhCN: "超低黏度油酸乙酯高浓配方（Ethyl Oleate，50 mg/mL + 30% BB）",
                 en: "Ultra-Thin Ethyl Oleate High-Conc Depot (50 mg/mL + 30% BB)"
@@ -227,6 +239,7 @@ public enum FormulationPresets {
             defaultRoutes: [.injectionIM, .injectionSC],
             appearance: .milkyWhiteSuspension,
             riskTier: .caution,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "药用级微晶水混悬针剂（摇匀呈牛奶状白色悬浊，d50 ≈ 25 μm）",
                 en: "Pharmaceutical Microcrystalline Aqueous Suspension (Milky White, d50 ≈ 25 μm)"
@@ -251,6 +264,7 @@ public enum FormulationPresets {
             defaultRoutes: [.injectionIM, .injectionSC],
             appearance: .milkyWhiteSuspension,
             riskTier: .highVariability,
+            evidenceTier: .tierDMechanisticPrior,
             title: BilingualText(
                 zhCN: "自配庚酸/戊酸雌二醇微晶水混悬液（低熔点酯类固体悬浊）",
                 en: "Compounded EEn / EV Microcrystalline Aqueous Suspension"
@@ -275,6 +289,7 @@ public enum FormulationPresets {
             defaultRoutes: [.injectionIM, .injectionSC],
             appearance: .opalescentMicellar,
             riskTier: .highVariability,
+            evidenceTier: .tierDMechanisticPrior,
             title: BilingualText(
                 zhCN: "表面活性剂/胶束水分散针剂（吐温-80 / 丙二醇增溶水剂）",
                 en: "Surfactant / Micellar Aqueous Dispersion (Polysorbate-80 / PG)"
@@ -298,6 +313,7 @@ public enum FormulationPresets {
             defaultRoutes: [.injectionSC, .injectionIM],
             appearance: .waterClearAqueous,
             riskTier: .criticalSpike,
+            evidenceTier: .tierCIndirectLiterature,
             title: BilingualText(
                 zhCN: "环糊精包合澄清真水溶液（HPβCD / SBEβCD，完全透明无沉淀）",
                 en: "Cyclodextrin Inclusion Aqueous Solution (HPβCD / SBEβCD, Water-Clear)"
@@ -323,6 +339,7 @@ public enum FormulationPresets {
             defaultRoutes: [.transdermalGel],
             appearance: .clearAlcoholGel,
             riskTier: .standard,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "商业标准 0.06% 水醇卡波姆凝胶（如爱斯妥 Oestrogel / EstroGel）",
                 en: "Standard 0.06% Hydroalcoholic Carbomer Gel (Oestrogel / EstroGel)"
@@ -345,6 +362,7 @@ public enum FormulationPresets {
             defaultRoutes: [.transdermalGel],
             appearance: .clearAlcoholGel,
             riskTier: .standard,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "商业 0.1% 丙二醇促渗凝胶（如 Divigel / Sandrena / Estreva）",
                 en: "0.1% Propylene Glycol Enhanced Gel (Divigel / Sandrena / Estreva)"
@@ -367,6 +385,7 @@ public enum FormulationPresets {
             defaultRoutes: [.transdermalGel],
             appearance: .clearAlcoholGel,
             riskTier: .highVariability,
+            evidenceTier: .tierDMechanisticPrior,
             title: BilingualText(
                 zhCN: "自配高浓度纯醇卡波姆凝胶（0.5%–1.0%，无 IPM / 丙二醇助溶剂）",
                 en: "Compounded High-Strength Pure Hydroalcoholic Gel (0.5%-1.0%, No Enhancer)"
@@ -392,6 +411,7 @@ public enum FormulationPresets {
             defaultRoutes: [.transdermalGel],
             appearance: .clearAlcoholGel,
             riskTier: .standard,
+            evidenceTier: .tierCIndirectLiterature,
             title: BilingualText(
                 zhCN: "自配高浓度 IPM / 促渗醇凝胶（0.5%–1.0%，含肉豆蔻酸异丙酯）",
                 en: "Compounded High-Strength IPM-Enhanced Gel (0.5%-1.0% + Isopropyl Myristate)"
@@ -414,6 +434,7 @@ public enum FormulationPresets {
             defaultRoutes: [.transdermalGel],
             appearance: .opaqueWhiteCream,
             riskTier: .caution,
+            evidenceTier: .tierBAnimalOrIvpt,
             title: BilingualText(
                 zhCN: "药房调配水包油乳膏基质（VersaBase / Pentravan 白色乳霜）",
                 en: "Compounded Oil-in-Water Cream Base (VersaBase / Pentravan)"
@@ -436,6 +457,7 @@ public enum FormulationPresets {
             defaultRoutes: [.transdermalGel],
             appearance: .meteredMistSpray,
             riskTier: .caution,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "定量水杨酸辛酯透皮喷雾（Lenzetto / Evamist，1.53 mg/喷）",
                 en: "Metered Octisalate Transdermal Spray (Lenzetto / Evamist, 1.53 mg/spray)"
@@ -463,6 +485,7 @@ public enum FormulationPresets {
             defaultRoutes: [.rectal, .vaginal],
             appearance: .waxyTorpedoPessary,
             riskTier: .standard,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "半合成硬脂/可可脂成型栓（Witepsol / Cyclogest，下中段浅置）",
                 en: "Molded Hard-Fat / Witepsol Suppository (Cyclogest Class, Lower-Middle Placement)"
@@ -485,6 +508,7 @@ public enum FormulationPresets {
             defaultRoutes: [.rectal, .vaginal],
             appearance: .waxyTorpedoPessary,
             riskTier: .standard,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "自制/药房可可脂模具栓（Cocoa Butter，缓释脂膜分配）",
                 en: "Compounded Cocoa Butter Suppository (Butyrum Cacao Molded)"
@@ -507,6 +531,7 @@ public enum FormulationPresets {
             defaultRoutes: [.rectal, .vaginal],
             appearance: .puncturedOilSoftgel,
             riskTier: .standard,
+            evidenceTier: .tierAHumanPk,
             title: BilingualText(
                 zhCN: "微粉化油悬软胶囊直肠/黏膜给药（如安琪坦 Utrogestan / Prometrium 润湿或刺破）",
                 en: "Micronized Oil Softgel Capsule Used Rectally/Vaginally (Utrogestan / Prometrium)"
@@ -529,6 +554,7 @@ public enum FormulationPresets {
             defaultRoutes: [.rectal, .vaginal],
             appearance: .translucentPegPessary,
             riskTier: .caution,
+            evidenceTier: .tierCIndirectLiterature,
             title: BilingualText(
                 zhCN: "水溶性聚乙二醇基质栓（PEG 1000/4000，无油脂截留快峰）",
                 en: "Hydrophilic PEG / Macrogol Suppository (Rapid Aqueous Dissolution)"

@@ -1,7 +1,7 @@
 {
   "name": "openhrt-pk-kernel",
-  "version": "1.1.2",
-  "description": "Zero-dependency multi-drug, multi-route hormone pharmacokinetic/pharmacodynamic (PK/PD), compounded biopharmaceutics, multi-ligand SHBG equilibrium, Fisher-gated Bayesian calibration, and Unscented/Quasi-Monte Carlo prediction interval kernel.",
+  "version": "1.2.0",
+  "description": "Experimental zero-dependency multi-drug, multi-route hormone PK/PD modeling kernel with compounded biopharmaceutics, 4-tier evidence provenance, multi-ligand SHBG equilibrium, prior-regularized coordinate-MAP E2 calibration, and UT/Halton QMC prediction intervals.",
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
@@ -16,7 +16,7 @@
     "pharmacodynamics",
     "biopharmaceutics",
     "hormone",
-    "bayesian",
+    "map-calibration",
     "shbg",
     "wasm"
   ],
@@ -38,17 +38,23 @@
     "./presets": {
       "types": "./dist/presets/index.d.ts",
       "import": "./dist/presets/index.js"
+    },
+    "./provenance": {
+      "types": "./dist/provenance/index.d.ts",
+      "import": "./dist/provenance/index.js"
     }
   },
   "files": [
     "dist",
     "include",
+    "fixtures",
     "ts/src",
     "rust/Cargo.toml",
     "rust/Cargo.lock",
     "rust/src",
     "rust/tests",
     "docs",
+    "CHANGELOG.md",
     "README.md",
     "README.en.md",
     "LICENSE"
@@ -56,7 +62,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.json && node --test ts/tests/verify_benchmarks.mjs ts/tests/verify_compounded_formulations.mjs ts/tests/verify_adapters.mjs ts/tests/verify_presets.mjs ts/tests/verify_properties.mjs ts/tests/verify_wasm.mjs"
+    "test": "tsc -p tsconfig.json && node --test ts/tests/verify_benchmarks.mjs ts/tests/verify_compounded_formulations.mjs ts/tests/verify_adapters.mjs ts/tests/verify_presets.mjs ts/tests/verify_provenance.mjs ts/tests/verify_properties.mjs ts/tests/verify_wasm.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.0"

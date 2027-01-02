@@ -1,4 +1,7 @@
-//! OpenHRT-PK-Kernel v1.1.0 (Rust Native / C-FFI / WASM Reference Core)
+//! OpenHRT-PK-Kernel v1.2.0 (Experimental / Research Pharmacokinetic Modeling Core — Rust / C-FFI / WASM)
+//!
+//! Provides mass-conserving hypoexponential PK/PD simulation, 3-ligand SHBG binding, 4-tier
+//! parameter evidence provenance, and prior-regularized 8-route coordinate-MAP E2 calibration.
 //!
 //! 1:1 numerical mirror of `openhrt_pk_kernel.ts` designed for native Android (JNI / Featherline),
 //! iOS/watchOS (Swift C-FFI / HRT-Recorder), Tauri 2 (Kira), and `wasm32-unknown-unknown`.
@@ -13,6 +16,7 @@ pub mod calibration;
 pub mod esters;
 pub mod ffi;
 pub mod math;
+pub mod provenance;
 pub mod rk4;
 pub mod shbg;
 pub mod uncertainty;
@@ -32,6 +36,7 @@ pub use esters::{
     E2EventContribution, PatchWindow,
 };
 pub use ffi::*;
+pub use provenance::*;
 pub use math::{
     exp_div_diff1, exp_div_diff2, exp_div_diff3, halton_sequence, inverse_standard_normal_cdf,
     linear_quantile_sorted, smooth_weight_floor_kg, standard_normal_cdf,
