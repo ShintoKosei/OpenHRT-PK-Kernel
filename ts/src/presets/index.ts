@@ -8,6 +8,7 @@ import type {
   SuppositoryBase,
   TransdermalVehicleBase,
 } from '../openhrt_pk_kernel.js';
+import type { EvidenceTier } from '../provenance/index.js';
 
 export interface BilingualText {
   readonly zhCN: string;
@@ -57,6 +58,7 @@ export interface FormulationPreset {
   readonly defaultRoutes: readonly AdministrationRoute[];
   readonly appearance: PhysicalAppearanceHint;
   readonly riskTier: PresetRiskTier;
+  readonly evidenceTier: EvidenceTier;
   readonly title: BilingualText;
   readonly subtitle: BilingualText;
   readonly defaults: FormulationPresetDefaults;
@@ -74,6 +76,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['injection_im', 'injection_sc'],
     appearance: 'clear_medium_oil',
     riskTier: 'standard',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '标准植物长链油剂（芝麻油 / 棉籽油，20 mg/mL）',
       en: 'Standard LCT Oil Solution (Sesame / Cottonseed, 20 mg/mL)',
@@ -96,6 +99,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['injection_im'],
     appearance: 'viscous_oil',
     riskTier: 'standard',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '高黏度蓖麻油缓释储库（Castor Oil，10 mg/mL）',
       en: 'High-Viscosity Castor Oil Depot (10 mg/mL)',
@@ -118,6 +122,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['injection_sc', 'injection_im'],
     appearance: 'clear_medium_oil',
     riskTier: 'caution',
+    evidenceTier: 'tier_c_indirect_literature',
     title: {
       zhCN: '自配高浓度 MCT 中链油剂（40 mg/mL + 20% BB）',
       en: 'Compounded High-Conc MCT Oil (40 mg/mL + 20% BB)',
@@ -144,6 +149,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['injection_im', 'injection_sc'],
     appearance: 'ultra_thin_oil',
     riskTier: 'caution',
+    evidenceTier: 'tier_c_indirect_literature',
     title: {
       zhCN: '超低黏度油酸乙酯高浓配方（Ethyl Oleate，50 mg/mL + 30% BB）',
       en: 'Ultra-Thin Ethyl Oleate High-Conc Depot (50 mg/mL + 30% BB)',
@@ -170,6 +176,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['injection_im', 'injection_sc'],
     appearance: 'milky_white_suspension',
     riskTier: 'caution',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '药用级微晶水混悬针剂（摇匀呈牛奶状白色悬浊，d50 ≈ 25 μm）',
       en: 'Pharmaceutical Microcrystalline Aqueous Suspension (Milky White, d50 ≈ 25 μm)',
@@ -194,6 +201,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['injection_im', 'injection_sc'],
     appearance: 'milky_white_suspension',
     riskTier: 'high_variability',
+    evidenceTier: 'tier_d_mechanistic_prior',
     title: {
       zhCN: '自配庚酸/戊酸雌二醇微晶水混悬液（低熔点酯类固体悬浊）',
       en: 'Compounded EEn / EV Microcrystalline Aqueous Suspension',
@@ -207,8 +215,8 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
       crystalParticleUm: 30.0,
     },
     cautionBanner: {
-      zhCN: '高变异性提示：庚酸雌二醇（EEn）熔点仅 94–96 °C，无商业人体水混悬临床参考；细晶（15 μm）峰值几乎是粗晶（80 μm）的两倍，建议结合峰+谷双相血检校准。',
-      en: 'High variability: EEn has a low melting point (94-96 C) and zero commercial human aqueous trials; 15 μm crystals peak nearly 2x higher than 80 μm crystals.',
+      zhCN: '高变异性提示（Tier D 机制先验）：庚酸雌二醇（EEn）熔点仅 94–96 °C，无商业人体水混悬临床参考；细晶（15 μm）峰值几乎是粗晶（80 μm）的两倍，建议结合峰+谷双相血检校准。',
+      en: 'High variability (Tier D mechanistic prior): EEn has a low melting point (94-96 C) and zero commercial human aqueous trials; 15 μm crystals peak nearly 2x higher than 80 μm crystals.',
     },
   },
   {
@@ -218,6 +226,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['injection_im', 'injection_sc'],
     appearance: 'opalescent_micellar',
     riskTier: 'high_variability',
+    evidenceTier: 'tier_d_mechanistic_prior',
     title: {
       zhCN: '表面活性剂/胶束水分散针剂（吐温-80 / 丙二醇增溶水剂）',
       en: 'Surfactant / Micellar Aqueous Dispersion (Polysorbate-80 / PG)',
@@ -230,8 +239,8 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
       vehicle: 'aqueous_micellar_emulsion',
     },
     cautionBanner: {
-      zhCN: '吐温-80/助溶剂胶束注射后被组织液稀释破乳，约 55% 剂量在首日突释达峰，仅余约 45% 原位析出形成慢尾，不能按油剂 7–10 天平缓曲线推算。',
-      en: 'Interstitial dilution breaks surfactant micelles on Day 1 (~55% rapid burst, ~45% precipitated tail); curves are far spikier than oil depots.',
+      zhCN: 'Tier D 机制先验：吐温-80/助溶剂胶束注射后被组织液稀释破乳，约 55% 剂量在首日突释达峰，仅余约 45% 原位析出形成慢尾，无人体临床试验基准。',
+      en: 'Tier D mechanistic prior: interstitial dilution breaks surfactant micelles on Day 1 (~55% rapid burst, ~45% precipitated tail); lacks human clinical trial anchors.',
     },
   },
   {
@@ -241,6 +250,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['injection_sc', 'injection_im'],
     appearance: 'water_clear_aqueous',
     riskTier: 'critical_spike',
+    evidenceTier: 'tier_c_indirect_literature',
     title: {
       zhCN: '环糊精包合澄清真水溶液（HPβCD / SBEβCD，完全透明无沉淀）',
       en: 'Cyclodextrin Inclusion Aqueous Solution (HPβCD / SBEβCD, Water-Clear)',
@@ -268,6 +278,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['transdermal_gel'],
     appearance: 'clear_alcohol_gel',
     riskTier: 'standard',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '商业标准 0.06% 水醇卡波姆凝胶（如爱斯妥 Oestrogel / EstroGel）',
       en: 'Standard 0.06% Hydroalcoholic Carbomer Gel (Oestrogel / EstroGel)',
@@ -289,6 +300,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['transdermal_gel'],
     appearance: 'clear_alcohol_gel',
     riskTier: 'standard',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '商业 0.1% 丙二醇促渗凝胶（如 Divigel / Sandrena / Estreva）',
       en: '0.1% Propylene Glycol Enhanced Gel (Divigel / Sandrena / Estreva)',
@@ -310,6 +322,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['transdermal_gel'],
     appearance: 'clear_alcohol_gel',
     riskTier: 'high_variability',
+    evidenceTier: 'tier_d_mechanistic_prior',
     title: {
       zhCN: '自配高浓度纯醇卡波姆凝胶（0.5%–1.0%，无 IPM / 丙二醇助溶剂）',
       en: 'Compounded High-Strength Pure Hydroalcoholic Gel (0.5%-1.0%, No Enhancer)',
@@ -324,8 +337,8 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
       areaCm2: 120,
     },
     cautionBanner: {
-      zhCN: '闪蒸结晶折损：>0.2% 的高浓纯乙醇凝胶在涂抹后 90 秒内乙醇挥发，跨越临界过饱和度析出惰性微晶结壳，每毫克有效吸收度较商业 0.06% 凝胶下降 35%–58%。',
-      en: 'Flash-crystallization loss: >0.2% pure-alcohol gels nucleate an inert crystal crust on skin as ethanol evaporates in <90 s, losing 35%-58% per-mg bioavailability.',
+      zhCN: '闪蒸结晶折损（Tier D 机制先验）：>0.2% 的高浓纯乙醇凝胶在涂抹后 90 秒内乙醇挥发，跨越临界过饱和度析出惰性微晶结壳，每毫克有效吸收度较商业 0.06% 凝胶显著下降。',
+      en: 'Flash-crystallization loss (Tier D mechanistic prior): >0.2% pure-alcohol gels nucleate an inert crystal crust on skin as ethanol evaporates in <90 s.',
     },
   },
   {
@@ -335,6 +348,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['transdermal_gel'],
     appearance: 'clear_alcohol_gel',
     riskTier: 'standard',
+    evidenceTier: 'tier_c_indirect_literature',
     title: {
       zhCN: '自配高浓度 IPM / 促渗醇凝胶（0.5%–1.0%，含肉豆蔻酸异丙酯）',
       en: 'Compounded High-Strength IPM-Enhanced Gel (0.5%-1.0% + Isopropyl Myristate)',
@@ -356,13 +370,14 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['transdermal_gel'],
     appearance: 'opaque_white_cream',
     riskTier: 'caution',
+    evidenceTier: 'tier_b_animal_or_ivpt',
     title: {
       zhCN: '药房调配水包油乳膏基质（VersaBase / Pentravan 白色乳霜）',
       en: 'Compounded Oil-in-Water Cream Base (VersaBase / Pentravan)',
     },
     subtitle: {
-      zhCN: '不透明白色护肤霜状质地，油滴分配缓释，达峰慢且峰值约为水醇凝胶的 1/7',
-      en: 'Opaque white cosmetic cream; slow partition from emulsion oil droplets with flatter, lower flux than alcohol gel',
+      zhCN: '不透明白色护肤霜状质地，油滴分配缓释，达峰慢且峰值约为水醇凝胶的 1/7（离体皮肤 IVPT 标定）',
+      en: 'Opaque white cosmetic cream; slow partition from emulsion oil droplets calibrated via human skin Franz-cell IVPT',
     },
     defaults: {
       transdermalBase: 'cream_emulsion',
@@ -377,6 +392,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['transdermal_gel'],
     appearance: 'metered_mist_spray',
     riskTier: 'caution',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '定量水杨酸辛酯透皮喷雾（Lenzetto / Evamist，1.53 mg/喷）',
       en: 'Metered Octisalate Transdermal Spray (Lenzetto / Evamist, 1.53 mg/spray)',
@@ -391,8 +407,8 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
       areaCm2: 40,
     },
     cautionBanner: {
-      zhCN: '勿按凝胶毫克数直接换算：Lenzetto 说明书实测 1/2/3 喷（1.53/3.06/4.59 mg）稳态均值为 17.8/28.2/29.5 pg/mL，每毫克血药浓度仅约为丙二醇凝胶的 1/3。',
-      en: 'Do NOT equate mg-for-mg with gel: Lenzetto SmPC Day-14 Cavg is 17.8/28.2/29.5 pg/mL for 1/2/3 sprays (~0.36x per-mg exposure vs PG gel).',
+      zhCN: '勿按凝胶毫克数直接换算：Lenzetto 说明书实测 1/2/3 喷（1.53/3.06/4.59 mg）含基线稳态均值为 35.5/48.7/54.8 pg/mL，每毫克外源暴露仅约为丙二醇凝胶的 1/3。',
+      en: 'Do NOT equate mg-for-mg with gel: Lenzetto SmPC Day-14 Cavg is 35.5/48.7/54.8 pg/mL for 1/2/3 sprays (~0.36x per-mg exposure vs PG gel).',
     },
   },
 
@@ -406,6 +422,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['rectal', 'vaginal'],
     appearance: 'waxy_torpedo_pessary',
     riskTier: 'standard',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '半合成硬脂/可可脂成型栓（Witepsol / Cyclogest，下中段浅置）',
       en: 'Molded Hard-Fat / Witepsol Suppository (Cyclogest Class, Lower-Middle Placement)',
@@ -427,6 +444,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['rectal', 'vaginal'],
     appearance: 'waxy_torpedo_pessary',
     riskTier: 'standard',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '自制/药房可可脂模具栓（Cocoa Butter，缓释脂膜分配）',
       en: 'Compounded Cocoa Butter Suppository (Butyrum Cacao Molded)',
@@ -448,6 +466,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['rectal', 'vaginal'],
     appearance: 'punctured_oil_softgel',
     riskTier: 'standard',
+    evidenceTier: 'tier_a_human_pk',
     title: {
       zhCN: '微粉化油悬软胶囊直肠/黏膜给药（如安琪坦 Utrogestan / Prometrium 润湿或刺破）',
       en: 'Micronized Oil Softgel Capsule Used Rectally/Vaginally (Utrogestan / Prometrium)',
@@ -469,6 +488,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     defaultRoutes: ['rectal', 'vaginal'],
     appearance: 'translucent_peg_pessary',
     riskTier: 'caution',
+    evidenceTier: 'tier_c_indirect_literature',
     title: {
       zhCN: '水溶性聚乙二醇基质栓（PEG 1000/4000，无油脂截留快峰）',
       en: 'Hydrophilic PEG / Macrogol Suppository (Rapid Aqueous Dissolution)',
@@ -590,8 +610,8 @@ export function inspectDoseEventGuardrails(event: DoseEvent): readonly DoseGuard
       code: 'EEN_AQUEOUS_LOW_MELTING_POINT',
       severity: 'high_risk',
       title: {
-        zhCN: '庚酸雌二醇（EEn）水基混悬/胶束高变异性提示',
-        en: 'High Variability on Aqueous Estradiol Enanthate (EEn)',
+        zhCN: '庚酸雌二醇（EEn）水基混悬/胶束高变异性提示（Tier D 机制先验）',
+        en: 'High Variability on Aqueous Estradiol Enanthate (EEn, Tier D Prior)',
       },
       message: {
         zhCN: 'EEn 晶体熔点仅 94–96 °C，无商业人体水悬针剂临床基准，吸收速度高度依赖重结晶粒径（15–80 μm）与吐温表面活性剂比例，峰值波动远大于油剂，建议在给药后第 2 天与周期末双点验血校准。',
@@ -640,8 +660,8 @@ export function inspectDoseEventGuardrails(event: DoseEvent): readonly DoseGuard
       code: 'HIGH_CONC_GEL_CRYSTAL_CRUST',
       severity: 'caution',
       title: {
-        zhCN: '高浓度无促渗纯醇凝胶存在闪蒸结晶折损',
-        en: 'Flash-Evaporation Crystallization Loss on Unenhanced High-% Gel',
+        zhCN: '高浓度无促渗纯醇凝胶存在闪蒸结晶折损（Tier D 机制先验）',
+        en: 'Flash-Evaporation Crystallization Loss on Unenhanced High-% Gel (Tier D Prior)',
       },
       message: {
         zhCN: `当前浓度 ${event.gelConcentrationPct}% 超过纯水醇卡波姆抗结晶上限（~0.15%），乙醇挥发后易在皮肤表面析出惰性白霜微晶。若配方含肉豆蔻酸异丙酯（IPM）或丙二醇，请将基质切换为对应促渗类型以获得准确曲线。`,
@@ -681,8 +701,8 @@ export function inspectDoseEventGuardrails(event: DoseEvent): readonly DoseGuard
         en: 'Octisalate Spray Yields ~0.36x Per-mg Exposure vs Gel',
       },
       message: {
-        zhCN: '已启用 Lenzetto 喷雾动力学（每喷 1.53 mg 对应约 11.6 pg/mL/mg 稳态均值，且喷后 1 小时涂防晒霜会降低约 10% 吸收）。',
-        en: 'Using Lenzetto spray kinetics (~11.6 pg/mL/mg Cavg at 1.53 mg/spray; sunscreen 1 h post-spray reduces absorption by ~10%).',
+        zhCN: '已启用 Lenzetto 喷雾动力学（每喷 1.53 mg 对应约 11.6 pg/mL/mg 外源稳态均值，且喷后 1 小时涂防晒霜会降低约 10% 吸收）。',
+        en: 'Using Lenzetto spray kinetics (~11.6 pg/mL/mg exogenous Cavg at 1.53 mg/spray; sunscreen 1 h post-spray reduces absorption by ~10%).',
       },
     });
   }

@@ -1,13 +1,13 @@
 [package]
 name = "openhrt-pk-kernel"
-version = "1.1.2"
+version = "1.2.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ShintoKosei/OpenHRT-PK-Kernel"
 readme = "README.md"
-keywords = ["pharmacokinetics", "pharmacodynamics", "bayesian", "wasm", "ffi"]
+keywords = ["pharmacokinetics", "pharmacodynamics", "biopharmaceutics", "wasm", "ffi"]
 categories = ["science", "mathematics", "wasm"]
-description = "Zero-dependency multi-drug & multi-route HRT PK/PD, multi-ligand SHBG equilibrium, and Fisher-gated Bayesian calibration kernel for Rust, C-FFI, JNI, Swift, and WebAssembly."
+description = "Experimental zero-dependency multi-drug & multi-route HRT PK/PD, 4-tier evidence provenance, multi-ligand SHBG equilibrium, and prior-regularized coordinate-MAP calibration kernel for Rust, C-FFI, JNI, Swift, and WebAssembly."
 
 [lib]
 name = "openhrt_pk_kernel"

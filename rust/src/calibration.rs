@@ -1,4 +1,5 @@
-//! Assay-aware, Fisher-phase-gated 7-route Student-t (`nu = 4`) Bayesian MAP calibrator.
+//! Assay-aware, prior-regularized 8-route coordinate-MAP calibrator (`E2` analyte, Student-t `nu = 4`,
+//! 1D log-sensitivity variance phase-identifiability gate `Var(d ln C / d ln k1) >= 0.08`).
 
 use std::collections::HashMap;
 

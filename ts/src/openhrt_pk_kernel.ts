@@ -1,9 +1,10 @@
 /**
- * OpenHRT-PK-Kernel v1.1.0
+ * OpenHRT-PK-Kernel v1.2.0 (Experimental / Research Pharmacokinetic Modeling Core)
  *
- * Next-generation, zero-dependency, multi-drug & multi-route pharmacokinetic (PK),
- * pharmacodynamic (PD), multi-ligand SHBG equilibrium, and Fisher-identifiability-gated
- * Bayesian calibration reference kernel for hormone therapy modeling.
+ * Zero-dependency, multi-drug & multi-route pharmacokinetic (PK), pharmacodynamic (PD),
+ * 4-tier evidence provenance, multi-ligand SHBG equilibrium, and prior-regularized 8-route
+ * coordinate-MAP E2 calibration kernel (with 1D sensitivity-variance phase gating).
+ * Not clinically validated for autonomous dosing or prescription decisions.
  *
  * Designed to resolve structural defects identified across legacy open-source engines:
  * 1. Unit-area hypoexponential transit kernel g_n(tau | k_1..k_n) parameterized by
@@ -25,8 +26,8 @@
  *    - Dutasteride: RK4 parallel linear + nonlinear Michaelis-Menten saturable elimination (3d -> 35d t1/2, >90% DHT drop).
  *    - GnRH Agonists (Leuprorelin / Triptorelin): Triphasic PLGA microsphere burst-lag-erosion + HPG flare/suppression PD.
  * 5. Simultaneous 3-ligand (E2 + T + DHT) competitive binding to SHBG + Albumin (Vermeulen 1999).
- * 6. 7-route isolated Student-t (nu=4) MAP calibrator with Cirrincione 2022 assay-route bias matrix,
- *    biotin interference rejection, draw-time slope variance propagation, and 2x2 Fisher phase gate
+ * 6. 8-route isolated Student-t (nu=4) coordinate-MAP E2 calibrator with Cirrincione 2022 assay bias,
+ *    biotin interference rejection, draw-time slope variance propagation, and 1D sensitivity-variance gate
  *    preventing the single-point trough fast-absorber (-70% Cmax) calibration trap.
  *
  * SPDX-License-Identifier: MIT OR Apache-2.0

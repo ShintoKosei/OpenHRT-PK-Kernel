@@ -35,6 +35,13 @@ enum class PresetRiskTier {
     CRITICAL_SPIKE,
 }
 
+enum class EvidenceTier(val wireId: String) {
+    TIER_A_HUMAN_PK("tier_a_human_pk"),
+    TIER_B_ANIMAL_OR_IVPT("tier_b_animal_or_ivpt"),
+    TIER_C_INDIRECT_LITERATURE("tier_c_indirect_literature"),
+    TIER_D_MECHANISTIC_PRIOR("tier_d_mechanistic_prior"),
+}
+
 data class FormulationPresetDefaults(
     val vehicle: DepotVehicle? = null,
     val concentrationMgMl: Double? = null,
@@ -56,6 +63,7 @@ data class FormulationPreset(
     val defaultRoutes: List<AdministrationRoute>,
     val appearance: PhysicalAppearanceHint,
     val riskTier: PresetRiskTier,
+    val evidenceTier: EvidenceTier,
     val title: BilingualText,
     val subtitle: BilingualText,
     val defaults: FormulationPresetDefaults,
@@ -98,6 +106,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.INJECTION_IM, AdministrationRoute.INJECTION_SC),
             appearance = PhysicalAppearanceHint.CLEAR_MEDIUM_OIL,
             riskTier = PresetRiskTier.STANDARD,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "标准植物长链油剂（芝麻油 / 棉籽油，20 mg/mL）",
                 en = "Standard LCT Oil Solution (Sesame / Cottonseed, 20 mg/mL)",
@@ -120,6 +129,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.INJECTION_IM),
             appearance = PhysicalAppearanceHint.VISCOUS_OIL,
             riskTier = PresetRiskTier.STANDARD,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "高黏度蓖麻油缓释储库（Castor Oil，10 mg/mL）",
                 en = "High-Viscosity Castor Oil Depot (10 mg/mL)",
@@ -142,6 +152,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.INJECTION_SC, AdministrationRoute.INJECTION_IM),
             appearance = PhysicalAppearanceHint.CLEAR_MEDIUM_OIL,
             riskTier = PresetRiskTier.CAUTION,
+            evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
             title = BilingualText(
                 zhCN = "自配高浓度 MCT 中链油剂（40 mg/mL + 20% BB）",
                 en = "Compounded High-Conc MCT Oil (40 mg/mL + 20% BB)",
@@ -168,6 +179,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.INJECTION_IM, AdministrationRoute.INJECTION_SC),
             appearance = PhysicalAppearanceHint.ULTRA_THIN_OIL,
             riskTier = PresetRiskTier.CAUTION,
+            evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
             title = BilingualText(
                 zhCN = "超低黏度油酸乙酯高浓配方（Ethyl Oleate，50 mg/mL + 30% BB）",
                 en = "Ultra-Thin Ethyl Oleate High-Conc Depot (50 mg/mL + 30% BB)",
@@ -194,6 +206,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.INJECTION_IM, AdministrationRoute.INJECTION_SC),
             appearance = PhysicalAppearanceHint.MILKY_WHITE_SUSPENSION,
             riskTier = PresetRiskTier.CAUTION,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "药用级微晶水混悬针剂（摇匀呈牛奶状白色悬浊，d50 ≈ 25 μm）",
                 en = "Pharmaceutical Microcrystalline Aqueous Suspension (Milky White, d50 ≈ 25 μm)",
@@ -218,6 +231,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.INJECTION_IM, AdministrationRoute.INJECTION_SC),
             appearance = PhysicalAppearanceHint.MILKY_WHITE_SUSPENSION,
             riskTier = PresetRiskTier.HIGH_VARIABILITY,
+            evidenceTier = EvidenceTier.TIER_D_MECHANISTIC_PRIOR,
             title = BilingualText(
                 zhCN = "自配庚酸/戊酸雌二醇微晶水混悬液（低熔点酯类固体悬浊）",
                 en = "Compounded EEn / EV Microcrystalline Aqueous Suspension",
@@ -242,6 +256,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.INJECTION_IM, AdministrationRoute.INJECTION_SC),
             appearance = PhysicalAppearanceHint.OPALESCENT_MICELLAR,
             riskTier = PresetRiskTier.HIGH_VARIABILITY,
+            evidenceTier = EvidenceTier.TIER_D_MECHANISTIC_PRIOR,
             title = BilingualText(
                 zhCN = "表面活性剂/胶束水分散针剂（吐温-80 / 丙二醇增溶水剂）",
                 en = "Surfactant / Micellar Aqueous Dispersion (Polysorbate-80 / PG)",
@@ -265,6 +280,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.INJECTION_SC, AdministrationRoute.INJECTION_IM),
             appearance = PhysicalAppearanceHint.WATER_CLEAR_AQUEOUS,
             riskTier = PresetRiskTier.CRITICAL_SPIKE,
+            evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
             title = BilingualText(
                 zhCN = "环糊精包合澄清真水溶液（HPβCD / SBEβCD，完全透明无沉淀）",
                 en = "Cyclodextrin Inclusion Aqueous Solution (HPβCD / SBEβCD, Water-Clear)",
@@ -290,6 +306,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.TRANSDERMAL_GEL),
             appearance = PhysicalAppearanceHint.CLEAR_ALCOHOL_GEL,
             riskTier = PresetRiskTier.STANDARD,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "商业标准 0.06% 水醇卡波姆凝胶（如爱斯妥 Oestrogel / EstroGel）",
                 en = "Standard 0.06% Hydroalcoholic Carbomer Gel (Oestrogel / EstroGel)",
@@ -311,6 +328,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.TRANSDERMAL_GEL),
             appearance = PhysicalAppearanceHint.CLEAR_ALCOHOL_GEL,
             riskTier = PresetRiskTier.STANDARD,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "商业 0.1% 丙二醇促渗凝胶（如 Divigel / Sandrena / Estreva）",
                 en = "0.1% Propylene Glycol Enhanced Gel (Divigel / Sandrena / Estreva)",
@@ -332,6 +350,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.TRANSDERMAL_GEL),
             appearance = PhysicalAppearanceHint.CLEAR_ALCOHOL_GEL,
             riskTier = PresetRiskTier.HIGH_VARIABILITY,
+            evidenceTier = EvidenceTier.TIER_D_MECHANISTIC_PRIOR,
             title = BilingualText(
                 zhCN = "自配高浓度纯醇卡波姆凝胶（0.5%–1.0%，无 IPM / 丙二醇助溶剂）",
                 en = "Compounded High-Strength Pure Hydroalcoholic Gel (0.5%-1.0%, No Enhancer)",
@@ -357,6 +376,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.TRANSDERMAL_GEL),
             appearance = PhysicalAppearanceHint.CLEAR_ALCOHOL_GEL,
             riskTier = PresetRiskTier.STANDARD,
+            evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
             title = BilingualText(
                 zhCN = "自配高浓度 IPM / 促渗醇凝胶（0.5%–1.0%，含肉豆蔻酸异丙酯）",
                 en = "Compounded High-Strength IPM-Enhanced Gel (0.5%-1.0% + Isopropyl Myristate)",
@@ -378,6 +398,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.TRANSDERMAL_GEL),
             appearance = PhysicalAppearanceHint.OPAQUE_WHITE_CREAM,
             riskTier = PresetRiskTier.CAUTION,
+            evidenceTier = EvidenceTier.TIER_B_ANIMAL_OR_IVPT,
             title = BilingualText(
                 zhCN = "药房调配水包油乳膏基质（VersaBase / Pentravan 白色乳霜）",
                 en = "Compounded Oil-in-Water Cream Base (VersaBase / Pentravan)",
@@ -399,6 +420,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.TRANSDERMAL_GEL),
             appearance = PhysicalAppearanceHint.METERED_MIST_SPRAY,
             riskTier = PresetRiskTier.CAUTION,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "定量水杨酸辛酯透皮喷雾（Lenzetto / Evamist，1.53 mg/喷）",
                 en = "Metered Octisalate Transdermal Spray (Lenzetto / Evamist, 1.53 mg/spray)",
@@ -426,6 +448,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.RECTAL, AdministrationRoute.VAGINAL),
             appearance = PhysicalAppearanceHint.WAXY_TORPEDO_PESSARY,
             riskTier = PresetRiskTier.STANDARD,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "半合成硬脂/可可脂成型栓（Witepsol / Cyclogest，下中段浅置）",
                 en = "Molded Hard-Fat / Witepsol Suppository (Cyclogest Class, Lower-Middle Placement)",
@@ -447,6 +470,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.RECTAL, AdministrationRoute.VAGINAL),
             appearance = PhysicalAppearanceHint.WAXY_TORPEDO_PESSARY,
             riskTier = PresetRiskTier.STANDARD,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "自制/药房可可脂模具栓（Cocoa Butter，缓释脂膜分配）",
                 en = "Compounded Cocoa Butter Suppository (Butyrum Cacao Molded)",
@@ -468,6 +492,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.RECTAL, AdministrationRoute.VAGINAL),
             appearance = PhysicalAppearanceHint.PUNCTURED_OIL_SOFTGEL,
             riskTier = PresetRiskTier.STANDARD,
+            evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
             title = BilingualText(
                 zhCN = "微粉化油悬软胶囊直肠/黏膜给药（如安琪坦 Utrogestan / Prometrium 润湿或刺破）",
                 en = "Micronized Oil Softgel Capsule Used Rectally/Vaginally (Utrogestan / Prometrium)",
@@ -489,6 +514,7 @@ object FormulationPresets {
             defaultRoutes = listOf(AdministrationRoute.RECTAL, AdministrationRoute.VAGINAL),
             appearance = PhysicalAppearanceHint.TRANSLUCENT_PEG_PESSARY,
             riskTier = PresetRiskTier.CAUTION,
+            evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
             title = BilingualText(
                 zhCN = "水溶性聚乙二醇基质栓（PEG 1000/4000，无油脂截留快峰）",
                 en = "Hydrophilic PEG / Macrogol Suppository (Rapid Aqueous Dissolution)",
