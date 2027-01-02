@@ -1,12 +1,15 @@
 //! C-ABI exported entrypoints (`#[no_mangle] pub extern "C"`) matching `include/openhrt_pk.h`.
 //!
-//! All structs and parameters use strictly fixed-width C primitives (`u8`, `i8`, `i32`, `u32`,
-//! `u64`, `usize`, `f64`). Every entrypoint is wrapped in `std::panic::catch_unwind` to guarantee
-//! zero undefined behavior across the FFI boundary.
+//! All structs and parameters use strictly fixed-width C primitives (`u8`, `i8`, `i32`, `i64`,
+//! `u32`, `u64`, `usize`, `f64`). Every entrypoint enforces fail-closed domain & enum validation
+//! (`OPENHRT_ERR_INVALID_INPUT`) with zero silent enum fallback, and is wrapped in
+//! `std::panic::catch_unwind` to guarantee zero undefined behavior across the FFI boundary.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-use crate::adjuncts::{evaluate_bicalutamide_ng_ml, evaluate_cpa_oral_ng_ml, BicalutamideEnantiomers};
+use crate::adjuncts::{
+    evaluate_bicalutamide_ng_ml, evaluate_cpa_oral_ng_ml, BicalutamideEnantiomers,
+};
 use crate::calibration::calibrate_personal_pk;
 use crate::math::{halton_sequence, inverse_standard_normal_cdf, unit_hypoexponential_kernel};
 use crate::shbg::{solve_competitive_steroid_binding, MultiLigandBindingResult};
@@ -26,6 +29,46 @@ pub const OPENHRT_ERR_INVALID_INPUT: i32 = -1;
 pub const OPENHRT_ERR_PANIC: i32 = -2;
 pub const OPENHRT_ROUTE_BUCKET_COUNT: usize = 8;
 
+#[inline]
+fn decode_optional_positive_f64(v: f64, max_bound: f64) -> Result<Option<f64>, i32> {
+    if !v.is_finite() || v < 0.0 || v > max_bound {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    if v > 0.0 {
+        Ok(Some(v))
+    } else {
+        Ok(None)
+    }
+}
+
+#[inline]
+fn decode_optional_minus_one_fraction(v: f64) -> Result<Option<f64>, i32> {
+    if !v.is_finite() {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    if v == -1.0 {
+        Ok(None)
+    } else if (0.0..=1.0).contains(&v) {
+        Ok(Some(v))
+    } else {
+        Err(OPENHRT_ERR_INVALID_INPUT)
+    }
+}
+
+#[inline]
+fn decode_optional_minus_one_nonneg(v: f64, max_bound: f64) -> Result<Option<f64>, i32> {
+    if !v.is_finite() {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    if v == -1.0 {
+        Ok(None)
+    } else if v >= 0.0 && v <= max_bound {
+        Ok(Some(v))
+    } else {
+        Err(OPENHRT_ERR_INVALID_INPUT)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct OpenHrtPatientProfileC {
@@ -39,32 +82,46 @@ pub struct OpenHrtPatientProfileC {
 }
 
 impl OpenHrtPatientProfileC {
-    pub(crate) fn to_rust(self) -> PatientProfile {
-        PatientProfile {
-            body_weight_kg: self.body_weight_kg,
-            age_years: if self.age_years > 0.0 {
-                Some(self.age_years)
-            } else {
-                None
-            },
-            albumin_g_l: if self.albumin_g_l > 0.0 {
-                Some(self.albumin_g_l)
-            } else {
-                None
-            },
-            baseline_shbg_nmol_l: if self.baseline_shbg_nmol_l > 0.0 {
-                Some(self.baseline_shbg_nmol_l)
-            } else {
-                None
-            },
-            endogenous_e2_pg_ml: Some(self.endogenous_e2_pg_ml.max(0.0)),
-            endogenous_t_ng_dl: Some(self.endogenous_t_ng_dl.max(0.0)),
-            hepatic_impairment: match self.hepatic_impairment {
-                1 => HepaticImpairment::MildModerate,
-                2 => HepaticImpairment::Severe,
-                _ => HepaticImpairment::None,
-            },
+    pub(crate) fn try_to_rust(self) -> Result<PatientProfile, i32> {
+        if !self.body_weight_kg.is_finite()
+            || self.body_weight_kg <= 0.0
+            || self.body_weight_kg > 500.0
+        {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
         }
+        let age_years = decode_optional_positive_f64(self.age_years, 130.0)?;
+        let albumin_g_l = decode_optional_positive_f64(self.albumin_g_l, 120.0)?;
+        let baseline_shbg_nmol_l = decode_optional_positive_f64(self.baseline_shbg_nmol_l, 1000.0)?;
+
+        if !self.endogenous_e2_pg_ml.is_finite()
+            || self.endogenous_e2_pg_ml < 0.0
+            || self.endogenous_e2_pg_ml > 10_000.0
+        {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+        if !self.endogenous_t_ng_dl.is_finite()
+            || self.endogenous_t_ng_dl < 0.0
+            || self.endogenous_t_ng_dl > 10_000.0
+        {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+
+        let hepatic_impairment = match self.hepatic_impairment {
+            0 => HepaticImpairment::None,
+            1 => HepaticImpairment::MildModerate,
+            2 => HepaticImpairment::Severe,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+        };
+
+        Ok(PatientProfile {
+            body_weight_kg: self.body_weight_kg,
+            age_years,
+            albumin_g_l,
+            baseline_shbg_nmol_l,
+            endogenous_e2_pg_ml: Some(self.endogenous_e2_pg_ml),
+            endogenous_t_ng_dl: Some(self.endogenous_t_ng_dl),
+            hepatic_impairment,
+        })
     }
 }
 
@@ -90,7 +147,7 @@ pub struct OpenHrtDoseEventC {
     pub co_application: u8,
     pub patch_release_ug_per_day: f64,
     pub patch_id_num: u64,
-    // v1.1.0 compounded formulation extensions (0 = unset/default)
+    // v1.1+ compounded formulation extensions (0 = unset/default)
     pub concentration_mg_ml: f64,
     pub crystal_particle_um: f64,
     pub gel_concentration_pct: f64,
@@ -102,7 +159,14 @@ pub struct OpenHrtDoseEventC {
 }
 
 impl OpenHrtDoseEventC {
-    pub(crate) fn to_rust(self) -> DoseEvent {
+    pub(crate) fn try_to_rust(self) -> Result<DoseEvent, i32> {
+        if !self.time_hours.is_finite() {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+        if !self.dose_mg.is_finite() || self.dose_mg < 0.0 || self.dose_mg > 100_000.0 {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+
         let compound = match self.compound {
             0 => CompoundId::E2,
             1 => CompoundId::EB,
@@ -122,8 +186,9 @@ impl OpenHrtDoseEventC {
             15 => CompoundId::DUT,
             16 => CompoundId::LEUP,
             17 => CompoundId::TRIP,
-            _ => CompoundId::E2,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
+
         let route = match self.route {
             0 => AdministrationRoute::InjectionIm,
             1 => AdministrationRoute::InjectionSc,
@@ -137,9 +202,11 @@ impl OpenHrtDoseEventC {
             9 => AdministrationRoute::Rectal,
             10 => AdministrationRoute::Vaginal,
             11 => AdministrationRoute::Nasal,
-            _ => AdministrationRoute::Oral,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
+
         let vehicle = match self.vehicle {
+            0 => None,
             1 => Some(DepotVehicle::CottonseedOil),
             2 => Some(DepotVehicle::CastorOil),
             3 => Some(DepotVehicle::PeanutSunflowerOil),
@@ -151,34 +218,109 @@ impl OpenHrtDoseEventC {
             9 => Some(DepotVehicle::EthylOleate),
             10 => Some(DepotVehicle::AqueousCyclodextrin),
             11 => Some(DepotVehicle::AqueousMicellarEmulsion),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
+
         let injection_site = match self.injection_site {
+            0 => None,
             1 => Some(InjectionSite::Gluteal),
             2 => Some(InjectionSite::VastusLateralis),
             3 => Some(InjectionSite::Deltoid),
             4 => Some(InjectionSite::AbdominalSc),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
+
         let skin_site = match self.skin_site {
+            0 => None,
             1 => Some(SkinApplicationSite::Forearm),
             2 => Some(SkinApplicationSite::Abdomen),
             3 => Some(SkinApplicationSite::Thigh),
             4 => Some(SkinApplicationSite::Axilla),
             5 => Some(SkinApplicationSite::ScrotalGenital),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
+
         let co_application = match self.co_application {
+            0 => None,
             1 => Some(TopicalCoApplication::ChemicalSunscreen),
             2 => Some(TopicalCoApplication::OcclusiveMoisturizer),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
+
         let saliva_flow = match self.saliva_flow {
+            0 => Some(SalivaFlow::Normal),
             1 => Some(SalivaFlow::Low),
             2 => Some(SalivaFlow::High),
-            _ => Some(SalivaFlow::Normal),
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
-        DoseEvent {
+
+        let with_food = match self.with_food {
+            -1 => None,
+            0 => Some(false),
+            1 => Some(true),
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+        };
+
+        let transdermal_base = match self.transdermal_base {
+            0 => None,
+            1 => Some(TransdermalVehicleBase::HydroalcoholicCarbomer),
+            2 => Some(TransdermalVehicleBase::PropyleneGlycolGel),
+            3 => Some(TransdermalVehicleBase::IpmEnhancedGel),
+            4 => Some(TransdermalVehicleBase::TerpeneOleicGel),
+            5 => Some(TransdermalVehicleBase::TranscutolGel),
+            6 => Some(TransdermalVehicleBase::CreamEmulsion),
+            7 => Some(TransdermalVehicleBase::OctisalateSpray),
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+        };
+
+        let suppository_base = match self.suppository_base {
+            0 => None,
+            1 => Some(SuppositoryBase::HardFatWitepsol),
+            2 => Some(SuppositoryBase::CocoaButter),
+            3 => Some(SuppositoryBase::EmulsifyingFat),
+            4 => Some(SuppositoryBase::OilSoftgelCapsule),
+            5 => Some(SuppositoryBase::PegMacrogol),
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+        };
+
+        let rectal_depth = match self.rectal_depth {
+            0 => None,
+            1 => Some(RectalPlacementDepth::LowerMiddle),
+            2 => Some(RectalPlacementDepth::UpperPortal),
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+        };
+
+        let mucosal_lining = match self.mucosal_lining {
+            0 => None,
+            1 => Some(MucosalLiningType::NativeMucosa),
+            2 => Some(MucosalLiningType::KeratinizedLining),
+            3 => Some(MucosalLiningType::ColonicLining),
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+        };
+
+        let injection_volume_ml = decode_optional_positive_f64(self.injection_volume_ml, 50.0)?;
+        let benzyl_alcohol_fraction =
+            decode_optional_minus_one_fraction(self.benzyl_alcohol_fraction)?;
+        let benzyl_benzoate_fraction =
+            decode_optional_minus_one_fraction(self.benzyl_benzoate_fraction)?;
+        if benzyl_alcohol_fraction.unwrap_or(0.0) + benzyl_benzoate_fraction.unwrap_or(0.0) > 1.0 {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+
+        let concentration_mg_ml = decode_optional_positive_f64(self.concentration_mg_ml, 1000.0)?;
+        let crystal_particle_um = decode_optional_positive_f64(self.crystal_particle_um, 2000.0)?;
+        let sublingual_hold_minutes =
+            decode_optional_positive_f64(self.sublingual_hold_minutes, 600.0)?;
+        let area_cm2 = decode_optional_positive_f64(self.area_cm2, 20_000.0)?;
+        let wash_after_hours =
+            decode_optional_minus_one_nonneg(self.wash_after_hours, 10_000.0)?;
+        let gel_concentration_pct =
+            decode_optional_positive_f64(self.gel_concentration_pct, 100.0)?;
+        let patch_release_ug_per_day =
+            decode_optional_positive_f64(self.patch_release_ug_per_day, 50_000.0)?;
+        let retention_hours = decode_optional_positive_f64(self.retention_hours, 10_000.0)?;
+
+        Ok(DoseEvent {
             id: format!("ev_{}", self.id_num),
             time_hours: self.time_hours,
             compound,
@@ -186,104 +328,31 @@ impl OpenHrtDoseEventC {
             dose_mg: self.dose_mg,
             vehicle,
             injection_site,
-            injection_volume_ml: if self.injection_volume_ml > 0.0 {
-                Some(self.injection_volume_ml)
-            } else {
-                None
-            },
-            benzyl_alcohol_fraction: if self.benzyl_alcohol_fraction >= 0.0 {
-                Some(self.benzyl_alcohol_fraction)
-            } else {
-                None
-            },
-            benzyl_benzoate_fraction: if self.benzyl_benzoate_fraction >= 0.0 {
-                Some(self.benzyl_benzoate_fraction)
-            } else {
-                None
-            },
-            concentration_mg_ml: if self.concentration_mg_ml > 0.0 {
-                Some(self.concentration_mg_ml)
-            } else {
-                None
-            },
-            crystal_particle_um: if self.crystal_particle_um > 0.0 {
-                Some(self.crystal_particle_um)
-            } else {
-                None
-            },
-            with_food: match self.with_food {
-                0 => Some(false),
-                1 => Some(true),
-                _ => None,
-            },
-            sublingual_hold_minutes: if self.sublingual_hold_minutes > 0.0 {
-                Some(self.sublingual_hold_minutes)
-            } else {
-                None
-            },
+            injection_volume_ml,
+            benzyl_alcohol_fraction,
+            benzyl_benzoate_fraction,
+            concentration_mg_ml,
+            crystal_particle_um,
+            with_food,
+            sublingual_hold_minutes,
             saliva_flow,
             skin_site,
-            area_cm2: if self.area_cm2 > 0.0 {
-                Some(self.area_cm2)
-            } else {
-                None
-            },
-            wash_after_hours: if self.wash_after_hours >= 0.0 {
-                Some(self.wash_after_hours)
-            } else {
-                None
-            },
+            area_cm2,
+            wash_after_hours,
             co_application,
-            transdermal_base: match self.transdermal_base {
-                1 => Some(TransdermalVehicleBase::HydroalcoholicCarbomer),
-                2 => Some(TransdermalVehicleBase::PropyleneGlycolGel),
-                3 => Some(TransdermalVehicleBase::IpmEnhancedGel),
-                4 => Some(TransdermalVehicleBase::TerpeneOleicGel),
-                5 => Some(TransdermalVehicleBase::TranscutolGel),
-                6 => Some(TransdermalVehicleBase::CreamEmulsion),
-                7 => Some(TransdermalVehicleBase::OctisalateSpray),
-                _ => None,
-            },
-            gel_concentration_pct: if self.gel_concentration_pct > 0.0 {
-                Some(self.gel_concentration_pct)
-            } else {
-                None
-            },
-            patch_release_ug_per_day: if self.patch_release_ug_per_day > 0.0 {
-                Some(self.patch_release_ug_per_day)
-            } else {
-                None
-            },
+            transdermal_base,
+            gel_concentration_pct,
+            patch_release_ug_per_day,
             patch_id: if self.patch_id_num > 0 {
                 Some(format!("p_{}", self.patch_id_num))
             } else {
                 None
             },
-            suppository_base: match self.suppository_base {
-                1 => Some(SuppositoryBase::HardFatWitepsol),
-                2 => Some(SuppositoryBase::CocoaButter),
-                3 => Some(SuppositoryBase::EmulsifyingFat),
-                4 => Some(SuppositoryBase::OilSoftgelCapsule),
-                5 => Some(SuppositoryBase::PegMacrogol),
-                _ => None,
-            },
-            rectal_depth: match self.rectal_depth {
-                1 => Some(RectalPlacementDepth::LowerMiddle),
-                2 => Some(RectalPlacementDepth::UpperPortal),
-                _ => None,
-            },
-            retention_hours: if self.retention_hours > 0.0 {
-                Some(self.retention_hours)
-            } else {
-                None
-            },
-            mucosal_lining: match self.mucosal_lining {
-                1 => Some(MucosalLiningType::NativeMucosa),
-                2 => Some(MucosalLiningType::KeratinizedLining),
-                3 => Some(MucosalLiningType::ColonicLining),
-                _ => None,
-            },
-        }
+            suppository_base,
+            rectal_depth,
+            retention_hours,
+            mucosal_lining,
+        })
     }
 }
 
@@ -299,25 +368,40 @@ pub struct OpenHrtLabObservationC {
 }
 
 impl OpenHrtLabObservationC {
-    pub(crate) fn to_rust(self) -> LabObservation {
-        LabObservation {
+    pub(crate) fn try_to_rust(self) -> Result<LabObservation, i32> {
+        if !self.time_hours.is_finite() {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+        if !self.measured_value.is_finite()
+            || self.measured_value < 0.0
+            || self.measured_value > 1_000_000.0
+        {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+        let assay = match self.assay {
+            0 => AssayPlatform::LcMsMs,
+            1 => AssayPlatform::RocheElecsysIii,
+            2 => AssayPlatform::BeckmanAccessSensitive,
+            3 => AssayPlatform::BeckmanAccessLegacy,
+            4 => AssayPlatform::UnknownImmunoassay,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+        };
+        let draw_time_uncertainty_hours =
+            decode_optional_positive_f64(self.draw_time_uncertainty_hours, 168.0)?;
+        let biotin = match self.biotin_within_48h {
+            0 => false,
+            1 => true,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+        };
+
+        Ok(LabObservation {
             id: format!("lab_{}", self.id_num),
             time_hours: self.time_hours,
             measured_value: self.measured_value,
-            assay: match self.assay {
-                0 => AssayPlatform::LcMsMs,
-                1 => AssayPlatform::RocheElecsysIii,
-                2 => AssayPlatform::BeckmanAccessSensitive,
-                3 => AssayPlatform::BeckmanAccessLegacy,
-                _ => AssayPlatform::UnknownImmunoassay,
-            },
-            draw_time_uncertainty_hours: if self.draw_time_uncertainty_hours > 0.0 {
-                Some(self.draw_time_uncertainty_hours)
-            } else {
-                None
-            },
-            biotin_within_48h: Some(self.biotin_within_48h != 0),
-        }
+            assay,
+            draw_time_uncertainty_hours,
+            biotin_within_48h: Some(biotin),
+        })
     }
 }
 
@@ -512,6 +596,24 @@ pub extern "C" fn openhrt_solve_steroid_binding(
     dht_suppression_pct: f64,
 ) -> MultiLigandBindingResult {
     catch_unwind(|| {
+        if !total_e2_pg_ml.is_finite()
+            || !total_t_ng_dl.is_finite()
+            || !shbg_nmol_l.is_finite()
+            || !albumin_g_l.is_finite()
+            || !dht_suppression_pct.is_finite()
+            || total_e2_pg_ml < 0.0
+            || total_t_ng_dl < 0.0
+            || shbg_nmol_l <= 0.0
+            || albumin_g_l <= 0.0
+        {
+            return MultiLigandBindingResult {
+                free_e2_pg_ml: 0.0,
+                free_e2_pct: 0.0,
+                non_shbg_e2_fraction: 0.0,
+                free_t_ng_dl: 0.0,
+                free_t_pct: 0.0,
+            };
+        }
         solve_competitive_steroid_binding(
             total_e2_pg_ml,
             total_t_ng_dl,
@@ -535,7 +637,19 @@ pub extern "C" fn openhrt_eval_cpa_oral_ng_ml(
     tau_hours: f64,
     body_weight_kg: f64,
 ) -> f64 {
-    catch_unwind(|| evaluate_cpa_oral_ng_ml(dose_mg, tau_hours, body_weight_kg)).unwrap_or(0.0)
+    catch_unwind(|| {
+        if !dose_mg.is_finite()
+            || !tau_hours.is_finite()
+            || !body_weight_kg.is_finite()
+            || dose_mg <= 0.0
+            || tau_hours < 0.0
+            || body_weight_kg <= 0.0
+        {
+            return 0.0;
+        }
+        evaluate_cpa_oral_ng_ml(dose_mg, tau_hours, body_weight_kg)
+    })
+    .unwrap_or(0.0)
 }
 
 #[no_mangle]
@@ -546,6 +660,18 @@ pub extern "C" fn openhrt_eval_bicalutamide_ng_ml(
     severe_hepatic_impairment: u8,
 ) -> BicalutamideEnantiomers {
     catch_unwind(|| {
+        if !racemic_dose_mg.is_finite()
+            || !tau_hours.is_finite()
+            || !body_weight_kg.is_finite()
+            || racemic_dose_mg <= 0.0
+            || tau_hours < 0.0
+            || body_weight_kg <= 0.0
+        {
+            return BicalutamideEnantiomers {
+                active_r_ng_ml: 0.0,
+                inactive_s_ng_ml: 0.0,
+            };
+        }
         let hep = if severe_hepatic_impairment != 0 {
             HepaticImpairment::Severe
         } else {
@@ -572,7 +698,20 @@ pub extern "C" fn openhrt_hypoexp4_conc(
     unit_scale: f64,
 ) -> f64 {
     catch_unwind(|| {
-        if active_dose_mg <= 0.0 || clearance_l_per_h <= 0.0 || tau_hours <= 0.0 {
+        if !active_dose_mg.is_finite()
+            || !bioavailability.is_finite()
+            || !clearance_l_per_h.is_finite()
+            || !k1.is_finite()
+            || !k2.is_finite()
+            || !k3.is_finite()
+            || !k4.is_finite()
+            || !tau_hours.is_finite()
+            || !unit_scale.is_finite()
+            || active_dose_mg <= 0.0
+            || clearance_l_per_h <= 0.0
+            || tau_hours <= 0.0
+            || unit_scale <= 0.0
+        {
             return 0.0;
         }
         let f_clamped = bioavailability.clamp(0.0, 1.0);
@@ -589,7 +728,13 @@ pub extern "C" fn openhrt_halton_sequence(index_one_based: u32, base: u32) -> f6
 
 #[no_mangle]
 pub extern "C" fn openhrt_inv_standard_normal_cdf(p_input: f64) -> f64 {
-    catch_unwind(|| inverse_standard_normal_cdf(p_input)).unwrap_or(0.0)
+    catch_unwind(|| {
+        if !p_input.is_finite() {
+            return 0.0;
+        }
+        inverse_standard_normal_cdf(p_input)
+    })
+    .unwrap_or(0.0)
 }
 
 #[no_mangle]
@@ -597,17 +742,65 @@ pub extern "C" fn openhrt_lognormal_band_from_moments(
     mu_log: f64,
     var_log: f64,
 ) -> LogNormalQuantileBand {
-    catch_unwind(|| lognormal_band_from_moments(mu_log, var_log)).unwrap_or(
-        LogNormalQuantileBand {
-            p05: 0.0,
-            p25: 0.0,
-            p50: 0.0,
-            p75: 0.0,
-            p95: 0.0,
-            mean: 0.0,
-            geometric_cv_pct: 0.0,
-        },
-    )
+    catch_unwind(|| {
+        if !mu_log.is_finite() || !var_log.is_finite() || var_log < 0.0 {
+            return LogNormalQuantileBand {
+                p05: 0.0,
+                p25: 0.0,
+                p50: 0.0,
+                p75: 0.0,
+                p95: 0.0,
+                mean: 0.0,
+                geometric_cv_pct: 0.0,
+            };
+        }
+        lognormal_band_from_moments(mu_log, var_log)
+    })
+    .unwrap_or(LogNormalQuantileBand {
+        p05: 0.0,
+        p25: 0.0,
+        p50: 0.0,
+        p75: 0.0,
+        p95: 0.0,
+        mean: 0.0,
+        geometric_cv_pct: 0.0,
+    })
+}
+
+fn decode_events_slice(
+    events_ptr: *const OpenHrtDoseEventC,
+    events_len: usize,
+) -> Result<Vec<DoseEvent>, i32> {
+    if events_len == 0 {
+        return Ok(Vec::new());
+    }
+    if events_ptr.is_null() {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    let slice = unsafe { core::slice::from_raw_parts(events_ptr, events_len) };
+    let mut out = Vec::with_capacity(events_len);
+    for ev in slice {
+        out.push(ev.try_to_rust()?);
+    }
+    Ok(out)
+}
+
+fn decode_labs_slice(
+    labs_ptr: *const OpenHrtLabObservationC,
+    labs_len: usize,
+) -> Result<Vec<LabObservation>, i32> {
+    if labs_len == 0 {
+        return Ok(Vec::new());
+    }
+    if labs_ptr.is_null() {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    let slice = unsafe { core::slice::from_raw_parts(labs_ptr, labs_len) };
+    let mut out = Vec::with_capacity(labs_len);
+    for lab in slice {
+        out.push(lab.try_to_rust()?);
+    }
+    Ok(out)
 }
 
 /// # Safety
@@ -621,19 +814,25 @@ pub unsafe extern "C" fn openhrt_simulate_multi_drug_pk(
     end_time_hours: f64,
     max_grid_steps: u32,
 ) -> OpenHrtSimBufferC {
-    if events_len > 0 && events_ptr.is_null() {
+    if (events_len > 0 && events_ptr.is_null())
+        || !start_time_hours.is_finite()
+        || !end_time_hours.is_finite()
+        || end_time_hours < start_time_hours
+    {
         return OpenHrtSimBufferC::err(OPENHRT_ERR_INVALID_INPUT);
     }
     catch_unwind(AssertUnwindSafe(|| {
-        let events: Vec<DoseEvent> = if events_len == 0 {
-            Vec::new()
-        } else {
-            let slice = core::slice::from_raw_parts(events_ptr, events_len);
-            slice.iter().map(|e| e.to_rust()).collect()
+        let rust_profile = match profile.try_to_rust() {
+            Ok(p) => p,
+            Err(code) => return OpenHrtSimBufferC::err(code),
+        };
+        let events = match decode_events_slice(events_ptr, events_len) {
+            Ok(e) => e,
+            Err(code) => return OpenHrtSimBufferC::err(code),
         };
         let summary = simulate_multi_drug_pk(
             &events,
-            &profile.to_rust(),
+            &rust_profile,
             &SimulationOptions {
                 start_time_hours: Some(start_time_hours),
                 end_time_hours: Some(end_time_hours),
@@ -691,23 +890,19 @@ pub unsafe extern "C" fn openhrt_calibrate_personal_pk(
         return OpenHrtCalibrationResultC::err(OPENHRT_ERR_INVALID_INPUT);
     }
     catch_unwind(AssertUnwindSafe(|| {
-        let events: Vec<DoseEvent> = if events_len == 0 {
-            Vec::new()
-        } else {
-            core::slice::from_raw_parts(events_ptr, events_len)
-                .iter()
-                .map(|e| e.to_rust())
-                .collect()
+        let rust_profile = match profile.try_to_rust() {
+            Ok(p) => p,
+            Err(code) => return OpenHrtCalibrationResultC::err(code),
         };
-        let labs: Vec<LabObservation> = if labs_len == 0 {
-            Vec::new()
-        } else {
-            core::slice::from_raw_parts(labs_ptr, labs_len)
-                .iter()
-                .map(|l| l.to_rust())
-                .collect()
+        let events = match decode_events_slice(events_ptr, events_len) {
+            Ok(e) => e,
+            Err(code) => return OpenHrtCalibrationResultC::err(code),
         };
-        let res: CalibrationResult = calibrate_personal_pk(&events, &labs, &profile.to_rust());
+        let labs = match decode_labs_slice(labs_ptr, labs_len) {
+            Ok(l) => l,
+            Err(code) => return OpenHrtCalibrationResultC::err(code),
+        };
+        let res: CalibrationResult = calibrate_personal_pk(&events, &labs, &rust_profile);
         let mut estimates = [OpenHrtRouteCalibrationC::zeroed(); OPENHRT_ROUTE_BUCKET_COUNT];
         for (i, est) in res.estimates.iter().enumerate() {
             estimates[i] = OpenHrtRouteCalibrationC {
@@ -743,27 +938,32 @@ pub unsafe extern "C" fn openhrt_compute_prediction_intervals(
     method: u8,
     qmc_sample_count: u32,
 ) -> OpenHrtQuantileBufferC {
-    if events_len > 0 && events_ptr.is_null() {
+    if (events_len > 0 && events_ptr.is_null())
+        || !start_time_hours.is_finite()
+        || !end_time_hours.is_finite()
+        || end_time_hours < start_time_hours
+    {
         return OpenHrtQuantileBufferC::err(OPENHRT_ERR_INVALID_INPUT);
     }
+    let engine_method = match method {
+        0 => UncertaintyEngineMethod::UnscentedUt,
+        1 => UncertaintyEngineMethod::QuasiMonteCarlo,
+        _ => return OpenHrtQuantileBufferC::err(OPENHRT_ERR_INVALID_INPUT),
+    };
     catch_unwind(AssertUnwindSafe(|| {
-        let events: Vec<DoseEvent> = if events_len == 0 {
-            Vec::new()
-        } else {
-            core::slice::from_raw_parts(events_ptr, events_len)
-                .iter()
-                .map(|e| e.to_rust())
-                .collect()
+        let rust_profile = match profile.try_to_rust() {
+            Ok(p) => p,
+            Err(code) => return OpenHrtQuantileBufferC::err(code),
+        };
+        let events = match decode_events_slice(events_ptr, events_len) {
+            Ok(e) => e,
+            Err(code) => return OpenHrtQuantileBufferC::err(code),
         };
         let opts = PredictionIntervalOptions {
             start_time_hours: Some(start_time_hours),
             end_time_hours: Some(end_time_hours),
             max_grid_steps: Some(600),
-            method: if method == 0 {
-                UncertaintyEngineMethod::UnscentedUt
-            } else {
-                UncertaintyEngineMethod::QuasiMonteCarlo
-            },
+            method: engine_method,
             qmc_sample_count: if qmc_sample_count > 0 {
                 Some(qmc_sample_count as usize)
             } else {
@@ -773,7 +973,7 @@ pub unsafe extern "C" fn openhrt_compute_prediction_intervals(
             target_window_pg_ml: [100.0, 200.0],
             supraphysiologic_threshold_pg_ml: 300.0,
         };
-        let summary = compute_prediction_intervals(&events, &profile.to_rust(), &opts);
+        let summary = compute_prediction_intervals(&events, &rust_profile, &opts);
         let mut out: Vec<OpenHrtQuantilePointC> = summary
             .points
             .iter()
@@ -810,6 +1010,50 @@ pub unsafe extern "C" fn openhrt_free_quantile_buffer(buf: OpenHrtQuantileBuffer
 mod tests {
     use super::*;
     use core::mem::{align_of, offset_of, size_of};
+
+    fn valid_profile() -> OpenHrtPatientProfileC {
+        OpenHrtPatientProfileC {
+            body_weight_kg: 70.0,
+            age_years: 26.0,
+            albumin_g_l: 43.0,
+            baseline_shbg_nmol_l: 45.0,
+            endogenous_e2_pg_ml: 0.0,
+            endogenous_t_ng_dl: 0.0,
+            hepatic_impairment: 0,
+        }
+    }
+
+    fn valid_event() -> OpenHrtDoseEventC {
+        OpenHrtDoseEventC {
+            id_num: 1,
+            time_hours: 0.0,
+            compound: 2, // EV
+            route: 0,    // IM
+            dose_mg: 5.0,
+            vehicle: 6, // sesame_oil
+            injection_site: 0,
+            injection_volume_ml: 0.0,
+            benzyl_alcohol_fraction: -1.0,
+            benzyl_benzoate_fraction: -1.0,
+            with_food: -1,
+            sublingual_hold_minutes: 0.0,
+            saliva_flow: 0,
+            skin_site: 0,
+            area_cm2: 0.0,
+            wash_after_hours: -1.0,
+            co_application: 0,
+            patch_release_ug_per_day: 0.0,
+            patch_id_num: 0,
+            concentration_mg_ml: 0.0,
+            crystal_particle_um: 0.0,
+            gel_concentration_pct: 0.0,
+            retention_hours: 0.0,
+            transdermal_base: 0,
+            suppository_base: 0,
+            rectal_depth: 0,
+            mucosal_lining: 0,
+        }
+    }
 
     #[test]
     fn ffi_repr_c_layout_invariants() {
@@ -864,15 +1108,8 @@ mod tests {
 
     #[test]
     fn ffi_null_pointer_and_round_trip_safety() {
-        let profile = OpenHrtPatientProfileC {
-            body_weight_kg: 70.0,
-            age_years: 26.0,
-            albumin_g_l: 43.0,
-            baseline_shbg_nmol_l: 45.0,
-            endogenous_e2_pg_ml: 0.0,
-            endogenous_t_ng_dl: 0.0,
-            hepatic_impairment: 0,
-        };
+        let profile = valid_profile();
+        let ev = valid_event();
         unsafe {
             let bad_sim =
                 openhrt_simulate_multi_drug_pk(core::ptr::null(), 1, profile, 0.0, 24.0, 100);
@@ -899,35 +1136,6 @@ mod tests {
             );
             assert_eq!(bad_pi.status, OPENHRT_ERR_INVALID_INPUT);
 
-            let ev = OpenHrtDoseEventC {
-                id_num: 1,
-                time_hours: 0.0,
-                compound: 2, // EV
-                route: 0,    // IM
-                dose_mg: 5.0,
-                vehicle: 6, // sesame_oil
-                injection_site: 0,
-                injection_volume_ml: 0.0,
-                benzyl_alcohol_fraction: -1.0,
-                benzyl_benzoate_fraction: -1.0,
-                with_food: -1,
-                sublingual_hold_minutes: 0.0,
-                saliva_flow: 0,
-                skin_site: 0,
-                area_cm2: 0.0,
-                wash_after_hours: -1.0,
-                co_application: 0,
-                patch_release_ug_per_day: 0.0,
-                patch_id_num: 0,
-                concentration_mg_ml: 0.0,
-                crystal_particle_um: 0.0,
-                gel_concentration_pct: 0.0,
-                retention_hours: 0.0,
-                transdermal_base: 0,
-                suppository_base: 0,
-                rectal_depth: 0,
-                mucosal_lining: 0,
-            };
             let sim = openhrt_simulate_multi_drug_pk(&ev, 1, profile, 0.0, 168.0, 300);
             assert_eq!(sim.status, OPENHRT_OK);
             assert!(sim.len > 0 && !sim.ptr.is_null());
@@ -941,5 +1149,114 @@ mod tests {
 
         let bica = openhrt_eval_bicalutamide_ng_ml(50.0, 24.0, 70.0, 0);
         assert!(bica.active_r_ng_ml > 0.0);
+    }
+
+    #[test]
+    fn ffi_fail_closed_rejects_invalid_enums_and_domains() {
+        let profile = valid_profile();
+        let base_ev = valid_event();
+
+        let bad_events: Vec<OpenHrtDoseEventC> = vec![
+            OpenHrtDoseEventC { compound: 18, ..base_ev },
+            OpenHrtDoseEventC { compound: 255, ..base_ev },
+            OpenHrtDoseEventC { route: 12, ..base_ev },
+            OpenHrtDoseEventC { route: 99, ..base_ev },
+            OpenHrtDoseEventC { vehicle: 12, ..base_ev },
+            OpenHrtDoseEventC { injection_site: 5, ..base_ev },
+            OpenHrtDoseEventC { saliva_flow: 3, ..base_ev },
+            OpenHrtDoseEventC { skin_site: 6, ..base_ev },
+            OpenHrtDoseEventC { co_application: 3, ..base_ev },
+            OpenHrtDoseEventC { with_food: 2, ..base_ev },
+            OpenHrtDoseEventC { with_food: -2, ..base_ev },
+            OpenHrtDoseEventC { transdermal_base: 8, ..base_ev },
+            OpenHrtDoseEventC { suppository_base: 6, ..base_ev },
+            OpenHrtDoseEventC { rectal_depth: 3, ..base_ev },
+            OpenHrtDoseEventC { mucosal_lining: 4, ..base_ev },
+            OpenHrtDoseEventC { dose_mg: -0.1, ..base_ev },
+            OpenHrtDoseEventC { dose_mg: f64::NAN, ..base_ev },
+            OpenHrtDoseEventC { time_hours: f64::INFINITY, ..base_ev },
+            OpenHrtDoseEventC {
+                benzyl_alcohol_fraction: 0.6,
+                benzyl_benzoate_fraction: 0.6,
+                ..base_ev
+            },
+            OpenHrtDoseEventC {
+                benzyl_alcohol_fraction: -0.5,
+                ..base_ev
+            },
+            OpenHrtDoseEventC {
+                gel_concentration_pct: 120.0,
+                ..base_ev
+            },
+        ];
+
+        unsafe {
+            for bad in &bad_events {
+                let sim = openhrt_simulate_multi_drug_pk(bad, 1, profile, 0.0, 24.0, 100);
+                assert_eq!(sim.status, OPENHRT_ERR_INVALID_INPUT);
+                assert!(sim.ptr.is_null());
+
+                let pi = openhrt_compute_prediction_intervals(bad, 1, profile, 0.0, 24.0, 0, 32);
+                assert_eq!(pi.status, OPENHRT_ERR_INVALID_INPUT);
+                assert!(pi.ptr.is_null());
+            }
+
+            // Invalid profile fields
+            let bad_weight = OpenHrtPatientProfileC {
+                body_weight_kg: 0.0,
+                ..profile
+            };
+            assert_eq!(
+                openhrt_simulate_multi_drug_pk(&base_ev, 1, bad_weight, 0.0, 24.0, 100).status,
+                OPENHRT_ERR_INVALID_INPUT
+            );
+
+            let bad_hep = OpenHrtPatientProfileC {
+                hepatic_impairment: 3,
+                ..profile
+            };
+            assert_eq!(
+                openhrt_simulate_multi_drug_pk(&base_ev, 1, bad_hep, 0.0, 24.0, 100).status,
+                OPENHRT_ERR_INVALID_INPUT
+            );
+
+            // Inverted or NaN window & invalid method
+            assert_eq!(
+                openhrt_simulate_multi_drug_pk(&base_ev, 1, profile, 48.0, 24.0, 100).status,
+                OPENHRT_ERR_INVALID_INPUT
+            );
+            assert_eq!(
+                openhrt_simulate_multi_drug_pk(&base_ev, 1, profile, f64::NAN, 24.0, 100).status,
+                OPENHRT_ERR_INVALID_INPUT
+            );
+            assert_eq!(
+                openhrt_compute_prediction_intervals(&base_ev, 1, profile, 0.0, 24.0, 2, 32).status,
+                OPENHRT_ERR_INVALID_INPUT
+            );
+
+            // Invalid lab observations
+            let bad_assay = OpenHrtLabObservationC {
+                id_num: 1,
+                time_hours: 24.0,
+                measured_value: 120.0,
+                assay: 5,
+                draw_time_uncertainty_hours: 0.0,
+                biotin_within_48h: 0,
+            };
+            assert_eq!(
+                openhrt_calibrate_personal_pk(&base_ev, 1, &bad_assay, 1, profile).status,
+                OPENHRT_ERR_INVALID_INPUT
+            );
+
+            let bad_biotin = OpenHrtLabObservationC {
+                biotin_within_48h: 2,
+                assay: 0,
+                ..bad_assay
+            };
+            assert_eq!(
+                openhrt_calibrate_personal_pk(&base_ev, 1, &bad_biotin, 1, profile).status,
+                OPENHRT_ERR_INVALID_INPUT
+            );
+        }
     }
 }

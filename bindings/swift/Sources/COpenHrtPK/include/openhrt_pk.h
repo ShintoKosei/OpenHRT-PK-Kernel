@@ -36,6 +36,13 @@ typedef struct {
     double geometric_cv_pct;
 } LogNormalQuantileBand;
 
+/*
+ * Fail-closed validation rules:
+ * - body_weight_kg: finite in (0.0, 500.0]
+ * - age_years, albumin_g_l, baseline_shbg_nmol_l: finite >= 0.0 (0.0 = unset default)
+ * - endogenous_e2_pg_ml, endogenous_t_ng_dl: finite >= 0.0
+ * - hepatic_impairment: 0 = none, 1 = mild_moderate, 2 = severe (others -> OPENHRT_ERR_INVALID_INPUT)
+ */
 typedef struct {
     double body_weight_kg;
     double age_years;
@@ -43,9 +50,26 @@ typedef struct {
     double baseline_shbg_nmol_l;
     double endogenous_e2_pg_ml;
     double endogenous_t_ng_dl;
-    uint8_t hepatic_impairment; /* 0 = none, 1 = mild_moderate, 2 = severe */
+    uint8_t hepatic_impairment; /* 0..=2 */
 } OpenHrtPatientProfileC;
 
+/*
+ * Fail-closed 168-byte dose event record (align = 8):
+ * - compound: 0..=17 (no silent fallback; >= 18 returns OPENHRT_ERR_INVALID_INPUT)
+ * - route: 0..=11 (no silent fallback; >= 12 returns OPENHRT_ERR_INVALID_INPUT)
+ * - vehicle: 0 (unset) or 1..=11
+ * - injection_site: 0 (unset) or 1..=4
+ * - benzyl_alcohol_fraction, benzyl_benzoate_fraction: -1.0 (unset) or [0.0, 1.0], sum <= 1.0
+ * - with_food: -1 (unset), 0 (false), 1 (true)
+ * - saliva_flow: 0 (normal), 1 (low), 2 (high)
+ * - skin_site: 0 (unset) or 1..=5
+ * - wash_after_hours: -1.0 (unset) or >= 0.0
+ * - co_application: 0 (unset) or 1..=2
+ * - transdermal_base: 0 (unset) or 1..=7
+ * - suppository_base: 0 (unset) or 1..=5
+ * - rectal_depth: 0 (unset) or 1..=2
+ * - mucosal_lining: 0 (unset) or 1..=3
+ */
 typedef struct {
     uint64_t id_num;
     double time_hours;
@@ -66,7 +90,7 @@ typedef struct {
     uint8_t co_application;
     double patch_release_ug_per_day;
     uint64_t patch_id_num;
-    /* v1.1.0 compounded formulation extensions (0 = unset/default) */
+    /* v1.1+ compounded formulation extensions (0 = unset/default) */
     double concentration_mg_ml;
     double crystal_particle_um;
     double gel_concentration_pct;
@@ -81,9 +105,9 @@ typedef struct {
     uint64_t id_num;
     double time_hours;
     double measured_value;
-    uint8_t assay;
+    uint8_t assay; /* 0..=4 */
     double draw_time_uncertainty_hours;
-    uint8_t biotin_within_48h;
+    uint8_t biotin_within_48h; /* 0 = false, 1 = true */
 } OpenHrtLabObservationC;
 
 typedef struct {
@@ -215,7 +239,7 @@ OpenHrtQuantileBufferC openhrt_compute_prediction_intervals(
     OpenHrtPatientProfileC profile,
     double start_time_hours,
     double end_time_hours,
-    uint8_t method, /* 0 = unscented_ut, 1 = quasi_monte_carlo */
+    uint8_t method, /* 0 = unscented_ut, 1 = quasi_monte_carlo (others -> OPENHRT_ERR_INVALID_INPUT) */
     uint32_t qmc_sample_count);
 void openhrt_free_quantile_buffer(OpenHrtQuantileBufferC buf);
 

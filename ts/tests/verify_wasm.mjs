@@ -13,7 +13,7 @@ function assertRelClose(label, got, expected, tol = 1e-9) {
   assert.ok(rel < tol, `${label}: wasm=${got}, ts=${expected}, rel=${rel}`);
 }
 
-test('WASM linear-memory parity with TypeScript (< 1e-9)', async (t) => {
+test('WASM linear-memory parity with TypeScript (< 1e-9) and fail-closed input validation', async (t) => {
   const wasmPath = process.env.OPENHRT_WASM_PATH ?? DEFAULT_WASM_PATH;
   if (!fs.existsSync(wasmPath)) {
     if (process.env.OPENHRT_REQUIRE_WASM === '1') {
@@ -78,6 +78,40 @@ test('WASM linear-memory parity with TypeScript (< 1e-9)', async (t) => {
     const pMid = Math.floor(nPi / 2);
     assertRelClose('pi.mid.p50', piView[pMid * 6 + 3], tsPi.points[pMid].p50PgMl);
     assertRelClose('pi.mid.p95', piView[pMid * 6 + 5], tsPi.points[pMid].p95PgMl);
+
+    // Fail-closed WASM validation checks (OPENHRT_ERR_INVALID_INPUT === -1)
+    const invalidMutations = [
+      [1, 99.0, 'out-of-range compound 99'],
+      [1, -1.0, 'negative compound -1 (must not saturate to 0)'],
+      [1, 1.5, 'fractional compound 1.5'],
+      [1, Number.NaN, 'NaN compound (must not truncate to 0)'],
+      [2, 99.0, 'out-of-range route 99'],
+      [3, -2.0, 'negative doseMg'],
+      [4, 42.0, 'out-of-range vehicle 42'],
+      [9, 2.0, 'invalid withFood tristate 2'],
+      [12, 120.0, 'gelConcentrationPct > 100'],
+    ];
+
+    for (const [idx, badVal, desc] of invalidMutations) {
+      const badEv = new Float64Array(evArr.subarray(0, 18));
+      badEv[idx] = badVal;
+      new Float64Array(mem.buffer, evPtr, 18).set(badEv);
+      const rc = ex.openhrt_wasm_simulate_flat(evPtr, 1, profPtr, 0.0, 48.0, outPtr, maxPts);
+      assert.equal(rc, -1, `Expected -1 for ${desc}, got ${rc}`);
+    }
+
+    // Restore valid event and test invalid method & inverted time window
+    new Float64Array(mem.buffer, evPtr, evArr.length).set(evArr);
+    assert.equal(
+      ex.openhrt_wasm_simulate_flat(evPtr, 1, profPtr, 48.0, 12.0, outPtr, maxPts),
+      -1,
+      'Inverted start > end time window must return -1',
+    );
+    assert.equal(
+      ex.openhrt_wasm_prediction_intervals_flat(evPtr, 1, profPtr, 0.0, 48.0, 9, 64, outPtr, maxPts),
+      -1,
+      'Out-of-range PI method code 9 must return -1',
+    );
   } finally {
     ex.openhrt_wasm_free(evPtr, evArr.byteLength);
     ex.openhrt_wasm_free(profPtr, profArr.byteLength);
