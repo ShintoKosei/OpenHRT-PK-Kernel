@@ -7,6 +7,7 @@
 ### Highlights
 - Enforced strict fail-closed enum discriminant and domain validation across C-FFI, Android JNI, and WebAssembly (`OPENHRT_ERR_INVALID_INPUT`, zero silent fallback to oral `E2`).
 - Added a machine-readable 4-Tier Parameter Evidence Provenance Registry (`openhrt-pk-kernel/provenance` & `openhrt_pk_kernel::provenance`) classifying all 28 mechanisms from Tier A (`tier_a_human_pk`) to Tier D (`tier_d_mechanistic_prior`).
+- Added an external empirical clinical PK benchmark engine and 19-endpoint regulatory/literature validation report (`openhrt-pk-kernel/validation`, `docs/VALIDATION_REPORT.md`) distinct from internal synthetic self-consistency tests.
 - Refined mathematical terminology and upfront clinical scope disclosures across TypeScript, Rust, and bilingual docs.
 
 ### Changes
@@ -50,6 +51,7 @@
 ### 核心亮点
 - 在 C-FFI、Android JNI 与 WebAssembly 边界全面强制执行失败关闭（Fail-Closed）枚举与数值域校验，彻底消除未知编号静默回退至口服雌二醇（`E2`）及负数/`NaN` 饱和截断漏洞。
 - 新增机器可读的四级参数证据溯源注册表（`openhrt-pk-kernel/provenance` 与 `openhrt_pk_kernel::provenance`），将全部 28 类机制明确划分为 Tier A（人体临床 PK）至 Tier D（纯机制假设先验）。
+- 新增独立于合成自洽测试的外部临床文献经验验证套件与公开报告（`openhrt-pk-kernel/validation`、`docs/VALIDATION_REPORT.md`），涵盖 19 组药监审评与临床文献终点。
 - 精确收敛个体化校准数学表述，并在双语文档首屏醒目声明实验性科研/教学定位与医学边界。
 
 ### 变更

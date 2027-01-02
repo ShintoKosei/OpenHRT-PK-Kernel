@@ -42,6 +42,10 @@
     "./provenance": {
       "types": "./dist/provenance/index.d.ts",
       "import": "./dist/provenance/index.js"
+    },
+    "./validation": {
+      "types": "./dist/validation/index.d.ts",
+      "import": "./dist/validation/index.js"
     }
   },
   "files": [
@@ -62,7 +66,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.json && node --test ts/tests/verify_benchmarks.mjs ts/tests/verify_compounded_formulations.mjs ts/tests/verify_adapters.mjs ts/tests/verify_presets.mjs ts/tests/verify_provenance.mjs ts/tests/verify_properties.mjs ts/tests/verify_wasm.mjs"
+    "test": "tsc -p tsconfig.json && node --test ts/tests/verify_benchmarks.mjs ts/tests/verify_compounded_formulations.mjs ts/tests/verify_adapters.mjs ts/tests/verify_presets.mjs ts/tests/verify_provenance.mjs ts/tests/verify_empirical_validation.mjs ts/tests/verify_properties.mjs ts/tests/verify_wasm.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.0"
