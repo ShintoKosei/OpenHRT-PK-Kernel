@@ -59,6 +59,7 @@ export interface FormulationPreset {
   readonly appearance: PhysicalAppearanceHint;
   readonly riskTier: PresetRiskTier;
   readonly evidenceTier: EvidenceTier;
+  readonly compoundEvidenceTiers?: Readonly<Partial<Record<CompoundId, EvidenceTier>>>;
   readonly title: BilingualText;
   readonly subtitle: BilingualText;
   readonly defaults: FormulationPresetDefaults;
@@ -100,6 +101,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     appearance: 'viscous_oil',
     riskTier: 'standard',
     evidenceTier: 'tier_a_human_pk',
+    compoundEvidenceTiers: { EU: 'tier_c_indirect_literature' },
     title: {
       zhCN: '高黏度蓖麻油缓释储库（Castor Oil，10 mg/mL）',
       en: 'High-Viscosity Castor Oil Depot (10 mg/mL)',
@@ -123,6 +125,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     appearance: 'clear_medium_oil',
     riskTier: 'caution',
     evidenceTier: 'tier_c_indirect_literature',
+    compoundEvidenceTiers: { TC: 'tier_b_animal_or_ivpt', TE: 'tier_b_animal_or_ivpt' },
     title: {
       zhCN: '自配高浓度 MCT 中链油剂（40 mg/mL + 20% BB）',
       en: 'Compounded High-Conc MCT Oil (40 mg/mL + 20% BB)',
@@ -150,6 +153,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     appearance: 'ultra_thin_oil',
     riskTier: 'caution',
     evidenceTier: 'tier_c_indirect_literature',
+    compoundEvidenceTiers: { TC: 'tier_b_animal_or_ivpt', TE: 'tier_b_animal_or_ivpt', P4: 'tier_b_animal_or_ivpt' },
     title: {
       zhCN: '超低黏度油酸乙酯高浓配方（Ethyl Oleate，50 mg/mL + 30% BB）',
       en: 'Ultra-Thin Ethyl Oleate High-Conc Depot (50 mg/mL + 30% BB)',
@@ -177,6 +181,12 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     appearance: 'milky_white_suspension',
     riskTier: 'caution',
     evidenceTier: 'tier_a_human_pk',
+    compoundEvidenceTiers: {
+      EC: 'tier_a_human_pk',
+      EB: 'tier_c_indirect_literature',
+      E2: 'tier_c_indirect_literature',
+      T: 'tier_c_indirect_literature',
+    },
     title: {
       zhCN: '药用级微晶水混悬针剂（摇匀呈牛奶状白色悬浊，d50 ≈ 25 μm）',
       en: 'Pharmaceutical Microcrystalline Aqueous Suspension (Milky White, d50 ≈ 25 μm)',
@@ -251,6 +261,14 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     appearance: 'water_clear_aqueous',
     riskTier: 'critical_spike',
     evidenceTier: 'tier_c_indirect_literature',
+    compoundEvidenceTiers: {
+      P4: 'tier_a_human_pk',
+      E2: 'tier_c_indirect_literature',
+      EEn: 'tier_c_indirect_literature',
+      EV: 'tier_c_indirect_literature',
+      EC: 'tier_c_indirect_literature',
+      T: 'tier_c_indirect_literature',
+    },
     title: {
       zhCN: '环糊精包合澄清真水溶液（HPβCD / SBEβCD，完全透明无沉淀）',
       en: 'Cyclodextrin Inclusion Aqueous Solution (HPβCD / SBEβCD, Water-Clear)',
@@ -323,6 +341,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     appearance: 'clear_alcohol_gel',
     riskTier: 'high_variability',
     evidenceTier: 'tier_d_mechanistic_prior',
+    compoundEvidenceTiers: { E2: 'tier_d_mechanistic_prior', T: 'tier_a_human_pk' },
     title: {
       zhCN: '自配高浓度纯醇卡波姆凝胶（0.5%–1.0%，无 IPM / 丙二醇助溶剂）',
       en: 'Compounded High-Strength Pure Hydroalcoholic Gel (0.5%-1.0%, No Enhancer)',
@@ -349,6 +368,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     appearance: 'clear_alcohol_gel',
     riskTier: 'standard',
     evidenceTier: 'tier_c_indirect_literature',
+    compoundEvidenceTiers: { E2: 'tier_c_indirect_literature', T: 'tier_b_animal_or_ivpt' },
     title: {
       zhCN: '自配高浓度 IPM / 促渗醇凝胶（0.5%–1.0%，含肉豆蔻酸异丙酯）',
       en: 'Compounded High-Strength IPM-Enhanced Gel (0.5%-1.0% + Isopropyl Myristate)',
@@ -467,6 +487,7 @@ export const FORMULATION_PRESETS: readonly FormulationPreset[] = [
     appearance: 'punctured_oil_softgel',
     riskTier: 'standard',
     evidenceTier: 'tier_a_human_pk',
+    compoundEvidenceTiers: { P4: 'tier_a_human_pk', E2: 'tier_c_indirect_literature' },
     title: {
       zhCN: '微粉化油悬软胶囊直肠/黏膜给药（如安琪坦 Utrogestan / Prometrium 润湿或刺破）',
       en: 'Micronized Oil Softgel Capsule Used Rectally/Vaginally (Utrogestan / Prometrium)',
@@ -515,6 +536,26 @@ const PRESET_MAP: ReadonlyMap<string, FormulationPreset> = new Map(
 
 export function getFormulationPreset(presetId: string): FormulationPreset | undefined {
   return PRESET_MAP.get(presetId);
+}
+
+/**
+ * Resolves the exact compound-specific `EvidenceTier` for a formulation preset.
+ * For multi-compound presets (e.g. `inj_aq_microcrystal_commercial` where `EC` Cyclofem is Tier A
+ * while `EB` Agofollin / `E2` Aquadiol / `T` are Tier C, or `inj_aq_cyclodextrin_hpbcd` where `P4`
+ * Prolutex is Tier A while estrogens/androgens are Tier C), returns the exact compound-resolved tier
+ * (or `tier_d_mechanistic_prior` if `compound` is unsupported by the preset).
+ */
+export function resolvePresetEvidenceTier(
+  presetId: string,
+  compound?: CompoundId,
+): EvidenceTier | undefined {
+  const preset = PRESET_MAP.get(presetId);
+  if (!preset) return undefined;
+  if (!compound) return preset.evidenceTier;
+  if (!preset.supportedCompounds.includes(compound)) {
+    return 'tier_d_mechanistic_prior';
+  }
+  return preset.compoundEvidenceTiers?.[compound] ?? preset.evidenceTier;
 }
 
 export function listFormulationPresets(options?: {

@@ -470,9 +470,11 @@ pub fn evaluate_estrogen_event_at(
             }
 
             if ev.vehicle == Some(DepotVehicle::AqueousMicellarEmulsion) {
-                let c_spec = e2_aqueous_crystal_spec(ev.compound)
+                let Some(c_spec) = e2_aqueous_crystal_spec(ev.compound)
                     .or_else(|| e2_aqueous_crystal_spec(CompoundId::EEn))
-                    .unwrap();
+                else {
+                    return E2EventContribution::default();
+                };
                 let g_burst =
                     unit_hypoexponential_kernel(&[0.32 * k1_scale, c_spec.k_hydrolysis, k_sys], tau);
                 let g_tail = unit_hypoexponential_kernel(

@@ -64,11 +64,18 @@ data class FormulationPreset(
     val appearance: PhysicalAppearanceHint,
     val riskTier: PresetRiskTier,
     val evidenceTier: EvidenceTier,
+    val compoundEvidenceTiers: Map<CompoundId, EvidenceTier> = emptyMap(),
     val title: BilingualText,
     val subtitle: BilingualText,
     val defaults: FormulationPresetDefaults,
     val cautionBanner: BilingualText? = null,
-)
+) {
+    fun evidenceTierFor(compound: CompoundId? = null): EvidenceTier {
+        if (compound == null) return evidenceTier
+        if (compound !in supportedCompounds) return EvidenceTier.TIER_D_MECHANISTIC_PRIOR
+        return compoundEvidenceTiers[compound] ?: evidenceTier
+    }
+}
 
 enum class GuardrailSeverity {
     INFO,
@@ -130,6 +137,7 @@ object FormulationPresets {
             appearance = PhysicalAppearanceHint.VISCOUS_OIL,
             riskTier = PresetRiskTier.STANDARD,
             evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
+            compoundEvidenceTiers = mapOf(CompoundId.EU to EvidenceTier.TIER_C_INDIRECT_LITERATURE),
             title = BilingualText(
                 zhCN = "高黏度蓖麻油缓释储库（Castor Oil，10 mg/mL）",
                 en = "High-Viscosity Castor Oil Depot (10 mg/mL)",
@@ -153,6 +161,10 @@ object FormulationPresets {
             appearance = PhysicalAppearanceHint.CLEAR_MEDIUM_OIL,
             riskTier = PresetRiskTier.CAUTION,
             evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+            compoundEvidenceTiers = mapOf(
+                CompoundId.TC to EvidenceTier.TIER_B_ANIMAL_OR_IVPT,
+                CompoundId.TE to EvidenceTier.TIER_B_ANIMAL_OR_IVPT,
+            ),
             title = BilingualText(
                 zhCN = "自配高浓度 MCT 中链油剂（40 mg/mL + 20% BB）",
                 en = "Compounded High-Conc MCT Oil (40 mg/mL + 20% BB)",
@@ -180,6 +192,11 @@ object FormulationPresets {
             appearance = PhysicalAppearanceHint.ULTRA_THIN_OIL,
             riskTier = PresetRiskTier.CAUTION,
             evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+            compoundEvidenceTiers = mapOf(
+                CompoundId.TC to EvidenceTier.TIER_B_ANIMAL_OR_IVPT,
+                CompoundId.TE to EvidenceTier.TIER_B_ANIMAL_OR_IVPT,
+                CompoundId.P4 to EvidenceTier.TIER_B_ANIMAL_OR_IVPT,
+            ),
             title = BilingualText(
                 zhCN = "超低黏度油酸乙酯高浓配方（Ethyl Oleate，50 mg/mL + 30% BB）",
                 en = "Ultra-Thin Ethyl Oleate High-Conc Depot (50 mg/mL + 30% BB)",
@@ -207,6 +224,12 @@ object FormulationPresets {
             appearance = PhysicalAppearanceHint.MILKY_WHITE_SUSPENSION,
             riskTier = PresetRiskTier.CAUTION,
             evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
+            compoundEvidenceTiers = mapOf(
+                CompoundId.EC to EvidenceTier.TIER_A_HUMAN_PK,
+                CompoundId.EB to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+                CompoundId.E2 to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+                CompoundId.T to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+            ),
             title = BilingualText(
                 zhCN = "药用级微晶水混悬针剂（摇匀呈牛奶状白色悬浊，d50 ≈ 25 μm）",
                 en = "Pharmaceutical Microcrystalline Aqueous Suspension (Milky White, d50 ≈ 25 μm)",
@@ -281,6 +304,14 @@ object FormulationPresets {
             appearance = PhysicalAppearanceHint.WATER_CLEAR_AQUEOUS,
             riskTier = PresetRiskTier.CRITICAL_SPIKE,
             evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+            compoundEvidenceTiers = mapOf(
+                CompoundId.P4 to EvidenceTier.TIER_A_HUMAN_PK,
+                CompoundId.E2 to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+                CompoundId.EEN to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+                CompoundId.EV to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+                CompoundId.EC to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+                CompoundId.T to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+            ),
             title = BilingualText(
                 zhCN = "环糊精包合澄清真水溶液（HPβCD / SBEβCD，完全透明无沉淀）",
                 en = "Cyclodextrin Inclusion Aqueous Solution (HPβCD / SBEβCD, Water-Clear)",
@@ -351,6 +382,10 @@ object FormulationPresets {
             appearance = PhysicalAppearanceHint.CLEAR_ALCOHOL_GEL,
             riskTier = PresetRiskTier.HIGH_VARIABILITY,
             evidenceTier = EvidenceTier.TIER_D_MECHANISTIC_PRIOR,
+            compoundEvidenceTiers = mapOf(
+                CompoundId.E2 to EvidenceTier.TIER_D_MECHANISTIC_PRIOR,
+                CompoundId.T to EvidenceTier.TIER_A_HUMAN_PK,
+            ),
             title = BilingualText(
                 zhCN = "自配高浓度纯醇卡波姆凝胶（0.5%–1.0%，无 IPM / 丙二醇助溶剂）",
                 en = "Compounded High-Strength Pure Hydroalcoholic Gel (0.5%-1.0%, No Enhancer)",
@@ -377,6 +412,10 @@ object FormulationPresets {
             appearance = PhysicalAppearanceHint.CLEAR_ALCOHOL_GEL,
             riskTier = PresetRiskTier.STANDARD,
             evidenceTier = EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+            compoundEvidenceTiers = mapOf(
+                CompoundId.E2 to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+                CompoundId.T to EvidenceTier.TIER_B_ANIMAL_OR_IVPT,
+            ),
             title = BilingualText(
                 zhCN = "自配高浓度 IPM / 促渗醇凝胶（0.5%–1.0%，含肉豆蔻酸异丙酯）",
                 en = "Compounded High-Strength IPM-Enhanced Gel (0.5%-1.0% + Isopropyl Myristate)",
@@ -435,8 +474,8 @@ object FormulationPresets {
                 areaCm2 = 40.0,
             ),
             cautionBanner = BilingualText(
-                zhCN = "勿按凝胶毫克数直接换算：Lenzetto 说明书实测 1/2/3 喷（1.53/3.06/4.59 mg）稳态均值为 17.8/28.2/29.5 pg/mL，每毫克血药浓度仅约为丙二醇凝胶的 1/3。",
-                en = "Do NOT equate mg-for-mg with gel: Lenzetto SmPC Day-14 Cavg is 17.8/28.2/29.5 pg/mL for 1/2/3 sprays (~0.36x per-mg exposure vs PG gel).",
+                zhCN = "勿按凝胶毫克数直接换算：Lenzetto 说明书实测 1/2/3 喷（1.53/3.06/4.59 mg）稳态均值为 35.5/48.7/54.8 pg/mL，每毫克血药浓度仅约为丙二醇凝胶的 1/3。",
+                en = "Do NOT equate mg-for-mg with gel: Lenzetto SmPC Day-14 Cavg is 35.5/48.7/54.8 pg/mL for 1/2/3 sprays (~0.36x per-mg exposure vs PG gel).",
             ),
         ),
 
@@ -493,6 +532,10 @@ object FormulationPresets {
             appearance = PhysicalAppearanceHint.PUNCTURED_OIL_SOFTGEL,
             riskTier = PresetRiskTier.STANDARD,
             evidenceTier = EvidenceTier.TIER_A_HUMAN_PK,
+            compoundEvidenceTiers = mapOf(
+                CompoundId.P4 to EvidenceTier.TIER_A_HUMAN_PK,
+                CompoundId.E2 to EvidenceTier.TIER_C_INDIRECT_LITERATURE,
+            ),
             title = BilingualText(
                 zhCN = "微粉化油悬软胶囊直肠/黏膜给药（如安琪坦 Utrogestan / Prometrium 润湿或刺破）",
                 en = "Micronized Oil Softgel Capsule Used Rectally/Vaginally (Utrogestan / Prometrium)",
@@ -538,6 +581,9 @@ object FormulationPresets {
     private val byId: Map<String, FormulationPreset> = all.associateBy { it.id }
 
     fun get(presetId: String): FormulationPreset? = byId[presetId]
+
+    fun resolveEvidenceTier(presetId: String, compound: CompoundId? = null): EvidenceTier? =
+        byId[presetId]?.evidenceTierFor(compound)
 
     fun list(
         category: FormulationCategory? = null,

@@ -7,6 +7,7 @@
 //! iOS/watchOS (Swift C-FFI / HRT-Recorder), Tauri 2 (Kira), and `wasm32-unknown-unknown`.
 
 #![allow(clippy::excessive_precision)]
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
 use std::collections::BTreeSet;
 
@@ -492,6 +493,7 @@ pub struct SimulationSummary {
     pub cumulative_cpa_grams: f64,
     pub cpa_meningioma_risk_tier: CpaMeningiomaRiskTier,
     pub warnings: Vec<String>,
+    pub provenance: RegimenProvenanceReport,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -595,13 +597,21 @@ pub fn simulate_multi_drug_pk(
     options: &SimulationOptions<'_>,
 ) -> SimulationSummary {
     let mut warnings = Vec::new();
+    let provenance = evaluate_regimen_provenance(events);
     if events.is_empty() {
         return SimulationSummary {
             timeline: Vec::new(),
             cumulative_cpa_grams: 0.0,
             cpa_meningioma_risk_tier: CpaMeningiomaRiskTier::None,
             warnings,
+            provenance,
         };
+    }
+    if provenance.out_of_validated_bounds_count > 0 {
+        warnings.push(format!(
+            "{} dose event(s) exceed validated clinical parameter bounds and were automatically downgraded to tier_c_indirect_literature.",
+            provenance.out_of_validated_bounds_count
+        ));
     }
 
     let mut sorted = events.to_vec();
@@ -857,6 +867,7 @@ pub fn simulate_multi_drug_pk(
         cumulative_cpa_grams,
         cpa_meningioma_risk_tier: cpa_risk_tier,
         warnings,
+        provenance,
     }
 }
 
