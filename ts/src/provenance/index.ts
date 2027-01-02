@@ -1,3 +1,13 @@
+/**
+ * 4-Tier Parameter Evidence Provenance Registry & Executable Applicability Bounds (`v1.2.0`).
+ *
+ * IMPORTANT EPISTEMIC SCOPE:
+ * `EvidenceTier` classifies the *empirical literature source provenance* of a parameter set
+ * *within its validated clinical bounds* (`validatedBounds`). It does NOT guarantee individual
+ * predictive accuracy across arbitrary patient populations, comorbidities, or unvalidated
+ * supraphysiologic dosing regimes. Whenever a `DoseEvent` exceeds `validatedBounds`, Tier A / B
+ * records automatically downgrade to `tier_c_indirect_literature` (`outOfValidatedBounds = true`).
+ */
 import type {
   AdministrationRoute,
   CompoundId,
@@ -25,6 +35,15 @@ export interface BilingualProvenanceText {
   readonly en: string;
 }
 
+export interface ProvenanceNumericBounds {
+  readonly doseMgRange?: readonly [number, number];
+  readonly concentrationMgMlMax?: number;
+  readonly gelConcentrationPctMax?: number;
+  readonly areaCm2Range?: readonly [number, number];
+  readonly patchReleaseUgPerDayRange?: readonly [number, number];
+  readonly crystalParticleUmRange?: readonly [number, number];
+}
+
 export interface ParameterProvenanceRecord {
   readonly id: string;
   readonly subsystem: ProvenanceSubsystem;
@@ -34,6 +53,7 @@ export interface ParameterProvenanceRecord {
   readonly summary: BilingualProvenanceText;
   readonly primarySources: readonly string[];
   readonly applicabilityBounds: string;
+  readonly validatedBounds?: ProvenanceNumericBounds;
   readonly uncertaintyInflationFactor: number;
 }
 
@@ -41,6 +61,8 @@ export interface DoseEventProvenanceReport {
   readonly eventId: string;
   readonly governingTier: EvidenceTier;
   readonly hasMechanisticPrior: boolean;
+  readonly outOfValidatedBounds: boolean;
+  readonly boundViolationReasons: readonly string[];
   readonly uncertaintyInflationFactor: number;
   readonly matchedRecordIds: readonly string[];
 }
@@ -48,9 +70,42 @@ export interface DoseEventProvenanceReport {
 export interface RegimenProvenanceReport {
   readonly governingTier: EvidenceTier;
   readonly hasMechanisticPrior: boolean;
+  readonly outOfValidatedBoundsCount: number;
   readonly maxUncertaintyInflationFactor: number;
   readonly tierCounts: Readonly<Record<EvidenceTier, number>>;
+  readonly tierShareByActiveDosePct: Readonly<Record<EvidenceTier, number>>;
   readonly events: readonly DoseEventProvenanceReport[];
+}
+
+const LOCAL_MW: Readonly<Record<CompoundId, number>> = {
+  E2: 272.38,
+  EB: 376.50,
+  EV: 356.50,
+  EC: 396.58,
+  EEn: 384.56,
+  EU: 440.66,
+  T: 288.42,
+  TC: 412.61,
+  TE: 400.59,
+  TU: 456.70,
+  CPA: 416.94,
+  BICA: 430.37,
+  SPIRO: 416.57,
+  P4: 314.46,
+  FIN: 372.55,
+  DUT: 528.53,
+  LEUP: 1209.40,
+  TRIP: 1311.45,
+};
+
+function localActiveMassFactor(compound: CompoundId): number {
+  if (isEstrogen(compound)) {
+    return LOCAL_MW.E2 / LOCAL_MW[compound];
+  }
+  if (isAndrogen(compound)) {
+    return LOCAL_MW.T / LOCAL_MW[compound];
+  }
+  return 1.0;
 }
 
 export function evidenceTierRank(tier: EvidenceTier): number {
@@ -119,7 +174,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Oral micronized estradiol / estradiol valerate with splanchnic first-pass conjugation and estrone conversion',
     },
     primarySources: ['Kuhl 2005 Climacteric (PMID 16112947)', 'FDA Estrace Oral NDA 084499'],
-    applicabilityBounds: '0.5-6.0 mg single or divided oral doses in adults without decompensated cirrhosis',
+    applicabilityBounds: '0.25-8.0 mg single or divided oral doses in adults without decompensated cirrhosis',
+    validatedBounds: { doseMgRange: [0.25, 8.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -133,7 +189,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Dual-pathway sublingual/buccal micronized estradiol (transmucosal caval bypass + swallowed GI fraction)',
     },
     primarySources: ['Price et al. 1997 Obstet Gynecol (PMID 9052579)', 'Burnier et al. 1981 Am J Obstet Gynecol'],
-    applicabilityBounds: '0.25-2.0 mg micronized tablet held 5-30 min; high swallowing variance across individuals',
+    applicabilityBounds: '0.10-2.5 mg micronized tablet held 5-30 min; high swallowing variance across individuals',
+    validatedBounds: { doseMgRange: [0.10, 2.5] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -147,7 +204,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Commercial matrix estradiol transdermal patch driven by nominal ug/day zero-order delivery and post-removal depot decay',
     },
     primarySources: ['FDA NDA 020375 Climara PI', 'FDA NDA 020538 Vivelle-Dot PI'],
-    applicabilityBounds: '25-200 ug/day nominal delivery over 3.5-day or 7-day wear intervals on intact abdomen/buttock skin',
+    applicabilityBounds: '12.5-250 ug/day nominal delivery over 3.5-day or 7-day wear intervals on intact abdomen/buttock skin',
+    validatedBounds: { patchReleaseUgPerDayRange: [12.5, 250.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -161,7 +219,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Commercial 0.06% hydroalcoholic carbomer estradiol gel with surface-area saturation kinetics',
     },
     primarySources: ['Järvinen et al. 1997 Maturitas (PMID 9389778)', 'FDA EstroGel NDA 021166'],
-    applicabilityBounds: '0.5-3.0 mg E2 at <= 0.15% w/w spread across 150-850 cm2 intact non-genital skin',
+    applicabilityBounds: '0.2-3.5 mg E2 at <= 0.15% w/w spread across 80-900 cm2 intact non-genital skin',
+    validatedBounds: { doseMgRange: [0.2, 3.5], gelConcentrationPctMax: 0.15, areaCm2Range: [80.0, 900.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -175,7 +234,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Commercial 0.1% propylene-glycol hydroalcoholic estradiol gel with wash-off and sunscreen interaction trials',
     },
     primarySources: ['FDA Divigel NDA 022038 Clinical Pharmacology Review'],
-    applicabilityBounds: '0.25-2.0 mg E2 at <= 0.20% w/w on 200-400 cm2 thigh/forearm skin',
+    applicabilityBounds: '0.15-2.5 mg E2 at <= 0.20% w/w on 80-600 cm2 thigh/forearm skin',
+    validatedBounds: { doseMgRange: [0.15, 2.5], gelConcentrationPctMax: 0.20, areaCm2Range: [80.0, 600.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -189,7 +249,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Metered octisalate transdermal estradiol spray (1.53 mg/spray; ~0.36x per-mg exposure vs PG gel)',
     },
     primarySources: ['EMC Lenzetto 1.53 mg/spray SmPC (Product 11175)', 'FDA Evamist NDA 022014'],
-    applicabilityBounds: '1-3 non-overlapping sprays (1.53-4.59 mg/day) on inner forearm',
+    applicabilityBounds: '1-3 non-overlapping sprays (1.0-5.0 mg/day) on inner forearm',
+    validatedBounds: { doseMgRange: [1.0, 5.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -203,7 +264,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Compounded oil-in-water cream base (VersaBase / Pentravan) calibrated from excised human skin Franz-cell IVPT flux',
     },
     primarySources: ['PMC12030386 human skin IVPT comparison of VersaBase vs EstroGel'],
-    applicabilityBounds: 'Ex vivo human skin flux ratio extrapolated to in vivo systemic clearance; lacks large-N human PK RCT',
+    applicabilityBounds: 'Ex vivo human skin flux ratio extrapolated to in vivo systemic clearance (0.2-6.0 mg E2; <= 200 mg T/P4)',
+    validatedBounds: { doseMgRange: [0.2, 200.0] },
     uncertaintyInflationFactor: 1.15,
   },
   {
@@ -217,7 +279,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Isopropyl myristate (IPM), terpene/oleic, and Transcutol enhancers scaled from in vitro skin permeation enhancement ratios',
     },
     primarySources: ['PMC6311647 IPM lipid fluidization', 'PMC6264261 terpene/oleic transdermal steroid permeation'],
-    applicabilityBounds: '1%-5% enhancer co-solvent systems; enhancement ratios depend on exact ethanol/water evaporation trajectory',
+    applicabilityBounds: '1%-5% enhancer co-solvent systems (0.2-6.0 mg E2; <= 200 mg T)',
+    validatedBounds: { doseMgRange: [0.2, 200.0] },
     uncertaintyInflationFactor: 1.15,
   },
   {
@@ -273,7 +336,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Commercial standard-strength (5-20 mg/mL) sesame/cottonseed/castor oil estradiol ester human clinical PK anchors',
     },
     primarySources: ['Oriowo et al. 1980', 'Düsterberg & Nishino 1982', 'Transfem Science 24-study injectable E2 meta-analysis'],
-    applicabilityBounds: '2-10 mg IM/SC in USP vegetable oil at <= 25 mg/mL with standard co-solvent fractions',
+    applicabilityBounds: '1.0-12.0 mg IM/SC in USP vegetable oil at <= 25 mg/mL with standard co-solvent fractions',
+    validatedBounds: { doseMgRange: [1.0, 12.0], concentrationMgMlMax: 25.0 },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -287,7 +351,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Estradiol enanthate (EEn) standard oil depot anchored to human clinical PK studies of Perlutan / Topasel (10 mg EEn + DHPA)',
     },
     primarySources: ['Wiemeyer et al. 1986', 'Garza-Flores et al. 1991', 'Transfem Science injectable E2 meta-analysis'],
-    applicabilityBounds: 'Standard LCT oil at 10-20 mg/mL; monotherapy transfeminine SC cohorts remain sparse relative to EV',
+    applicabilityBounds: '2.0-15.0 mg in standard LCT oil at <= 25 mg/mL; monotherapy transfeminine SC cohorts remain sparse relative to EV',
+    validatedBounds: { doseMgRange: [2.0, 15.0], concentrationMgMlMax: 25.0 },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -315,7 +380,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Estradiol cypionate (EC) pharmaceutical microcrystalline aqueous suspension (Cyclofem / Lunelle 5 mg human LC-MS/MS trials)',
     },
     primarySources: ['Sierra-Ramírez et al. 2011 Contraception (IM vs SC Cyclofem)', 'FDA Lunelle NDA 020874'],
-    applicabilityBounds: 'GMP milled d50 ~ 20-30 um sterile aqueous suspension; home-recrystallized particle distributions may deviate markedly',
+    applicabilityBounds: '2.0-10.0 mg GMP milled d50 ~ 15-40 um sterile aqueous suspension; home-recrystallized particle distributions may deviate markedly',
+    validatedBounds: { doseMgRange: [2.0, 10.0], crystalParticleUmRange: [15.0, 40.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -328,7 +394,7 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       zhCN: '高熔点 EB（Agofollin Depot）与 E2（Aquadiol）微晶水混悬液（历史作用时长结合 Noyes-Whitney 粒径方程推导）',
       en: 'High-melting-point EB (Agofollin Depot) and E2 (Aquadiol) microcrystalline suspensions scaled via Noyes-Whitney lattice dissolution',
     },
-    primarySources: [' Kuhl 1990', 'Transfem Science aqueous suspensions review'],
+    primarySources: ['Kuhl 1990', 'Transfem Science aqueous suspensions review'],
     applicabilityBounds: 'Derived from historical duration endpoints and crystal melting points (178-195 C) + d50^-0.82 scaling',
     uncertaintyInflationFactor: 1.25,
   },
@@ -357,7 +423,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'MCT, ethyl oleate, grapeseed, and olive oil depot rate multipliers derived from porcine depot disappearance and oil-water partitioning',
     },
     primarySources: ['Larsen & Larsen 2009 AAPS J (PMC2782087)', 'Schultz et al. 1997 (PMID 11672957)', 'Kalicharan et al. 2016 (PMID 27019966)'],
-    applicabilityBounds: 'Animal depot disappearance ordering (MCT 14 d vs Castor 20 d vs Sesame 23 d) + human BA co-solvent MRI washout',
+    applicabilityBounds: 'Animal depot disappearance ordering (MCT 14 d vs Castor 20 d vs Sesame 23 d) within 1-250 mg at <= 250 mg/mL',
+    validatedBounds: { doseMgRange: [1.0, 250.0], concentrationMgMlMax: 250.0 },
     uncertaintyInflationFactor: 1.15,
   },
   {
@@ -413,7 +480,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Native-mucosa rectal/vaginal hard-fat and cocoa-butter suppositories anchored to Lauritzen 1986 (E2), Cyclogest, and Mircioiu 1998 (P4)',
     },
     primarySources: ['Lauritzen 1986 rectal 1 mg E2', 'Mircioiu et al. 1998 Eur J Drug Metab Pharmacokinet (PMID 9842982)', 'PMC6732017 Cyclogest 400 mg'],
-    applicabilityBounds: '0.5-2.0 mg E2 or 100-400 mg P4 in standard lipophilic pessaries on native rectal/vaginal mucosa',
+    applicabilityBounds: '0.25-2.5 mg E2 or 25-450 mg P4 in standard lipophilic pessaries on native rectal/vaginal mucosa',
+    validatedBounds: { doseMgRange: [0.25, 450.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -455,7 +523,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Approved testosterone formulations (TC/TE/TU oil, gel, patch, nasal, oral lymphatic TU) and Prolutex 25 mg HPbetaCD aqueous P4 human PK',
     },
     primarySources: ['FDA NDA 208562 Prolutex', 'Sator et al. 2013', 'FDA Nebido/Aveed/AndroGel/Jatenzo/Natesto NDAs'],
-    applicabilityBounds: 'Approved commercial vehicles and labeled adult dosing intervals',
+    applicabilityBounds: 'Approved commercial vehicles and labeled adult dosing intervals (0.5-1000 mg T/esters; 10-300 mg P4)',
+    validatedBounds: { doseMgRange: [0.5, 1000.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -469,7 +538,8 @@ export const PARAMETER_PROVENANCE_REGISTRY: readonly ParameterProvenanceRecord[]
       en: 'Anti-androgens (CPA, R/S-Bicalutamide, Spironolactone CES1 7alpha-TMS), 5alpha-R inhibitors (FIN/DUT), and GnRHa PLGA human PK/PD',
     },
     primarySources: ['HPRA Androcur SmPC', 'Cockshott 2004 (PMID 15509184)', 'PMC11944562 2025 Spironolactone PBPK', 'FDA Proscar/Avodart/Lupron NDAs'],
-    applicabilityBounds: 'Standard oral tablets (CPA, BICA, SPIRO, FIN, DUT) and 1-month PLGA depot (LEUP/TRIP) or IM oil (CPA)',
+    applicabilityBounds: 'Standard oral tablets (CPA, BICA, SPIRO, FIN, DUT) and 1-month PLGA depot (LEUP/TRIP) or IM oil (CPA) within 0.25-300 mg',
+    validatedBounds: { doseMgRange: [0.25, 300.0] },
     uncertaintyInflationFactor: 1.00,
   },
   {
@@ -508,9 +578,107 @@ function isReferencePharmacopeialOil(v: DoseEvent['vehicle']): boolean {
   return !v || v === 'sesame_oil' || v === 'cottonseed_oil' || v === 'castor_oil';
 }
 
+function checkRecordNumericBounds(
+  rec: ParameterProvenanceRecord,
+  event: DoseEvent,
+  violations: string[],
+): void {
+  const b = rec.validatedBounds;
+  if (!b) return;
+
+  if (event.doseMg > 0) {
+    let minDose = b.doseMgRange?.[0];
+    let maxDose = b.doseMgRange?.[1];
+
+    // Refine compound-specific physiological clinical bounds on shared multi-compound records
+    if (rec.id === 'e2_p4_mucosal_suppository_human_pk') {
+      if (event.compound === 'E2') {
+        minDose = 0.25;
+        maxDose = 2.5;
+      } else if (event.compound === 'P4') {
+        minDose = 25.0;
+        maxDose = 450.0;
+      }
+    } else if (
+      rec.id === 'e2_cream_emulsion_ivpt' ||
+      rec.id === 'e2_gel_penetration_enhancers_ivpt'
+    ) {
+      if (isEstrogen(event.compound)) {
+        minDose = 0.2;
+        maxDose = 6.0;
+      }
+    } else if (rec.id === 'androgen_and_prolutex_standard_human_pk') {
+      if (event.compound === 'P4') {
+        minDose = 10.0;
+        maxDose = 300.0;
+      }
+    }
+
+    if (
+      minDose !== undefined &&
+      maxDose !== undefined &&
+      (event.doseMg < minDose - 1e-9 || event.doseMg > maxDose + 1e-9)
+    ) {
+      violations.push(
+        `${rec.id}: doseMg=${event.doseMg} outside validated [${minDose}, ${maxDose}] mg`,
+      );
+    }
+  }
+
+  const conc = event.concentrationMgMl ?? 0;
+  if (b.concentrationMgMlMax !== undefined && conc > b.concentrationMgMlMax + 1e-9) {
+    violations.push(
+      `${rec.id}: concentrationMgMl=${conc} exceeds validated <= ${b.concentrationMgMlMax} mg/mL`,
+    );
+  }
+
+  const pct = event.gelConcentrationPct ?? 0;
+  if (b.gelConcentrationPctMax !== undefined && pct > b.gelConcentrationPctMax + 1e-9) {
+    violations.push(
+      `${rec.id}: gelConcentrationPct=${pct} exceeds validated <= ${b.gelConcentrationPctMax}% w/w`,
+    );
+  }
+
+  const area = event.areaCm2 ?? 0;
+  if (
+    b.areaCm2Range !== undefined &&
+    area > 0 &&
+    (area < b.areaCm2Range[0] - 1e-9 || area > b.areaCm2Range[1] + 1e-9)
+  ) {
+    violations.push(
+      `${rec.id}: areaCm2=${area} outside validated [${b.areaCm2Range[0]}, ${b.areaCm2Range[1]}] cm2`,
+    );
+  }
+
+  const patchRate = event.patchReleaseUgPerDay ?? 0;
+  if (
+    b.patchReleaseUgPerDayRange !== undefined &&
+    patchRate > 0 &&
+    (patchRate < b.patchReleaseUgPerDayRange[0] - 1e-9 ||
+      patchRate > b.patchReleaseUgPerDayRange[1] + 1e-9)
+  ) {
+    violations.push(
+      `${rec.id}: patchReleaseUgPerDay=${patchRate} outside validated [${b.patchReleaseUgPerDayRange[0]}, ${b.patchReleaseUgPerDayRange[1]}] ug/day`,
+    );
+  }
+
+  const crystalUm = event.crystalParticleUm ?? 0;
+  if (
+    b.crystalParticleUmRange !== undefined &&
+    crystalUm > 0 &&
+    (crystalUm < b.crystalParticleUmRange[0] - 1e-9 ||
+      crystalUm > b.crystalParticleUmRange[1] + 1e-9)
+  ) {
+    violations.push(
+      `${rec.id}: crystalParticleUm=${crystalUm} outside validated [${b.crystalParticleUmRange[0]}, ${b.crystalParticleUmRange[1]}] um`,
+    );
+  }
+}
+
 /**
- * Deterministically evaluates all active biopharmaceutic records governing a single `DoseEvent`
- * and returns the weakest (most conservative) `EvidenceTier` across all active modifiers.
+ * Deterministically evaluates all active biopharmaceutic records governing a single `DoseEvent`,
+ * enforces executable numeric applicability bounds (automatically downgrading Tier A/B to Tier C
+ * when out of validated clinical bounds), and returns the governing `EvidenceTier`.
  */
 export function evaluateDoseEventProvenance(event: DoseEvent): DoseEventProvenanceReport {
   if (event.route === 'patch_remove') {
@@ -518,6 +686,8 @@ export function evaluateDoseEventProvenance(event: DoseEvent): DoseEventProvenan
       eventId: event.id,
       governingTier: 'tier_a_human_pk',
       hasMechanisticPrior: false,
+      outOfValidatedBounds: false,
+      boundViolationReasons: [],
       uncertaintyInflationFactor: 1.00,
       matchedRecordIds: ['patch_remove_control_event'],
     };
@@ -714,6 +884,8 @@ export function evaluateDoseEventProvenance(event: DoseEvent): DoseEventProvenan
 
   let governingTier: EvidenceTier = 'tier_a_human_pk';
   let maxInflation = 1.00;
+  const boundViolations: string[] = [];
+
   for (const id of matched) {
     const rec = PROVENANCE_BY_ID.get(id);
     if (!rec) continue;
@@ -723,12 +895,26 @@ export function evaluateDoseEventProvenance(event: DoseEvent): DoseEventProvenan
     if (rec.uncertaintyInflationFactor > maxInflation) {
       maxInflation = rec.uncertaintyInflationFactor;
     }
+    checkRecordNumericBounds(rec, event, boundViolations);
+  }
+
+  const outOfValidatedBounds = boundViolations.length > 0;
+  if (
+    outOfValidatedBounds &&
+    evidenceTierRank(governingTier) < evidenceTierRank('tier_c_indirect_literature')
+  ) {
+    governingTier = 'tier_c_indirect_literature';
+    if (maxInflation < 1.30) {
+      maxInflation = 1.30;
+    }
   }
 
   return {
     eventId: event.id,
     governingTier,
     hasMechanisticPrior: governingTier === 'tier_d_mechanistic_prior',
+    outOfValidatedBounds,
+    boundViolationReasons: boundViolations,
     uncertaintyInflationFactor: maxInflation,
     matchedRecordIds: matched,
   };
@@ -743,14 +929,30 @@ export function evaluateRegimenProvenance(
     tier_c_indirect_literature: 0,
     tier_d_mechanistic_prior: 0,
   };
+  const activeDoseByTier: Record<EvidenceTier, number> = {
+    tier_a_human_pk: 0,
+    tier_b_animal_or_ivpt: 0,
+    tier_c_indirect_literature: 0,
+    tier_d_mechanistic_prior: 0,
+  };
   const reports: DoseEventProvenanceReport[] = [];
   let governingTier: EvidenceTier = 'tier_a_human_pk';
   let maxInflation = 1.00;
+  let outOfBoundsCount = 0;
+  let totalActiveDoseMg = 0.0;
 
   for (const ev of events) {
     const rep = evaluateDoseEventProvenance(ev);
     reports.push(rep);
     counts[rep.governingTier] += 1;
+    if (rep.outOfValidatedBounds) {
+      outOfBoundsCount += 1;
+    }
+    if (ev.route !== 'patch_remove' && ev.doseMg > 0) {
+      const activeMg = ev.doseMg * localActiveMassFactor(ev.compound);
+      activeDoseByTier[rep.governingTier] += activeMg;
+      totalActiveDoseMg += activeMg;
+    }
     if (evidenceTierRank(rep.governingTier) > evidenceTierRank(governingTier)) {
       governingTier = rep.governingTier;
     }
@@ -759,11 +961,21 @@ export function evaluateRegimenProvenance(
     }
   }
 
+  const denom = totalActiveDoseMg > 1e-12 ? totalActiveDoseMg : 0.0;
+  const tierShareByActiveDosePct: Record<EvidenceTier, number> = {
+    tier_a_human_pk: denom > 0 ? (100.0 * activeDoseByTier.tier_a_human_pk) / denom : 0.0,
+    tier_b_animal_or_ivpt: denom > 0 ? (100.0 * activeDoseByTier.tier_b_animal_or_ivpt) / denom : 0.0,
+    tier_c_indirect_literature: denom > 0 ? (100.0 * activeDoseByTier.tier_c_indirect_literature) / denom : 0.0,
+    tier_d_mechanistic_prior: denom > 0 ? (100.0 * activeDoseByTier.tier_d_mechanistic_prior) / denom : 0.0,
+  };
+
   return {
     governingTier,
     hasMechanisticPrior: governingTier === 'tier_d_mechanistic_prior',
+    outOfValidatedBoundsCount: outOfBoundsCount,
     maxUncertaintyInflationFactor: maxInflation,
     tierCounts: counts,
+    tierShareByActiveDosePct,
     events: reports,
   };
 }

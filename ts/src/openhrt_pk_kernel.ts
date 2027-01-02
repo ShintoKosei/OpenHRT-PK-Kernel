@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: MIT OR Apache-2.0
  */
 
+import {
+  evaluateRegimenProvenance,
+  type RegimenProvenanceReport,
+} from './provenance/index.js';
+
 // ============================================================================
 // 1. Core Domain Types & Enumerations
 // ============================================================================
@@ -267,6 +272,7 @@ export interface SimulationSummary {
   readonly cumulativeCpaGrams: number;
   readonly cpaMeningiomaRiskTier: 'none' | 'moderate_3g' | 'elevated_10g';
   readonly warnings: readonly string[];
+  readonly provenance: RegimenProvenanceReport;
 }
 
 // ============================================================================
@@ -1998,8 +2004,14 @@ export function simulateMultiDrugPK(
   options: SimulationOptions = {},
 ): SimulationSummary {
   const warnings: string[] = [];
+  const provenance = evaluateRegimenProvenance(events);
   if (events.length === 0) {
-    return { timeline: [], cumulativeCpaGrams: 0, cpaMeningiomaRiskTier: 'none', warnings };
+    return { timeline: [], cumulativeCpaGrams: 0, cpaMeningiomaRiskTier: 'none', warnings, provenance };
+  }
+  if (provenance.outOfValidatedBoundsCount > 0) {
+    warnings.push(
+      `${provenance.outOfValidatedBoundsCount} dose event(s) exceed validated clinical parameter bounds and were automatically downgraded to tier_c_indirect_literature.`,
+    );
   }
 
   const sorted = [...events].sort((a, b) => a.timeHours - b.timeHours);
@@ -2189,6 +2201,7 @@ export function simulateMultiDrugPK(
     cumulativeCpaGrams,
     cpaMeningiomaRiskTier,
     warnings,
+    provenance,
   };
 }
 

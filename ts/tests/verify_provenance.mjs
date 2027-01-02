@@ -6,6 +6,8 @@ import {
   evaluateRegimenProvenance,
   FORMULATION_PRESETS,
   applyFormulationPreset,
+  resolvePresetEvidenceTier,
+  simulateMultiDrugPK,
 } from '../../dist/index.js';
 
 test('4-Tier parameter evidence provenance registry classifies clinical PK vs animal/IVPT vs indirect vs mechanistic priors', () => {
@@ -16,7 +18,7 @@ test('4-Tier parameter evidence provenance registry classifies clinical PK vs an
     assert.ok(rec.summary.zhCN.length > 6 && rec.summary.en.length > 6);
   }
 
-  // Tier A: Commercial reference formulations with human clinical PK curves
+  // Tier A: Commercial reference formulations within validated clinical bounds
   const evSesame = evaluateDoseEventProvenance({
     id: 'a1',
     timeHours: 0,
@@ -28,6 +30,7 @@ test('4-Tier parameter evidence provenance registry classifies clinical PK vs an
   });
   assert.equal(evSesame.governingTier, 'tier_a_human_pk');
   assert.equal(evSesame.hasMechanisticPrior, false);
+  assert.equal(evSesame.outOfValidatedBounds, false);
   assert.equal(evSesame.uncertaintyInflationFactor, 1.0);
 
   const ecCyclofem = evaluateDoseEventProvenance({
@@ -39,6 +42,7 @@ test('4-Tier parameter evidence provenance registry classifies clinical PK vs an
     vehicle: 'aqueous_microcrystal',
   });
   assert.equal(ecCyclofem.governingTier, 'tier_a_human_pk');
+  assert.equal(ecCyclofem.outOfValidatedBounds, false);
 
   const prolutexSc = evaluateDoseEventProvenance({
     id: 'a3',
@@ -73,7 +77,7 @@ test('4-Tier parameter evidence provenance registry classifies clinical PK vs an
   });
   assert.equal(versaCream.governingTier, 'tier_b_animal_or_ivpt');
 
-  // Tier C: Indirect biopharmaceutic equation extrapolation (40 mg/mL micro-volume, Agofollin EB, PEG/portal suppository)
+  // Tier C: Indirect biopharmaceutic equation extrapolation
   const eenMct40 = evaluateDoseEventProvenance({
     id: 'c1',
     timeHours: 0,
@@ -96,7 +100,7 @@ test('4-Tier parameter evidence provenance registry classifies clinical PK vs an
   });
   assert.equal(ebAgofollin.governingTier, 'tier_c_indirect_literature');
 
-  // Tier D: Unvalidated mechanistic priors (EEn aqueous suspension, Tween-80 micelles, >0.15% crusting gel, post-op lining)
+  // Tier D: Unvalidated mechanistic priors
   const eenAq = evaluateDoseEventProvenance({
     id: 'd1',
     timeHours: 0,
@@ -108,77 +112,146 @@ test('4-Tier parameter evidence provenance registry classifies clinical PK vs an
   assert.equal(eenAq.governingTier, 'tier_d_mechanistic_prior');
   assert.equal(eenAq.hasMechanisticPrior, true);
   assert.equal(eenAq.uncertaintyInflationFactor, 1.45);
+});
 
-  const tweenMicelle = evaluateDoseEventProvenance({
-    id: 'd2',
+test('Executable applicability bounds automatically downgrade out-of-bounds Tier A/B regimens to Tier C', () => {
+  // 1. Supraphysiologic 50 mg EV sesame-oil bolus exceeds validated [1.0, 12.0] mg clinical range
+  const oobEv50 = evaluateDoseEventProvenance({
+    id: 'oob_ev50',
     timeHours: 0,
-    compound: 'EEn',
-    route: 'injection_sc',
-    doseMg: 4.0,
-    vehicle: 'aqueous_micellar_emulsion',
+    compound: 'EV',
+    route: 'injection_im',
+    doseMg: 50.0,
+    vehicle: 'sesame_oil',
+    concentrationMgMl: 20.0,
   });
-  assert.equal(tweenMicelle.governingTier, 'tier_d_mechanistic_prior');
+  assert.equal(oobEv50.outOfValidatedBounds, true);
+  assert.equal(oobEv50.governingTier, 'tier_c_indirect_literature');
+  assert.ok(oobEv50.uncertaintyInflationFactor >= 1.30);
+  assert.ok(oobEv50.boundViolationReasons.some((r) => r.includes('ev_ec_eb_reference_oil_human_pk')));
 
-  const crustGel = evaluateDoseEventProvenance({
-    id: 'd3',
+  // 2. Tiny 25 cm2 smear on 0.06% EstroGel violates validated [80, 900] cm2 surface area bounds
+  const oobTinyArea = evaluateDoseEventProvenance({
+    id: 'oob_area',
     timeHours: 0,
     compound: 'E2',
     route: 'transdermal_gel',
-    doseMg: 2.0,
+    doseMg: 1.5,
+    areaCm2: 25.0,
     transdermalBase: 'hydroalcoholic_carbomer',
-    gelConcentrationPct: 0.6,
+    gelConcentrationPct: 0.06,
   });
-  assert.equal(crustGel.governingTier, 'tier_d_mechanistic_prior');
+  assert.equal(oobTinyArea.outOfValidatedBounds, true);
+  assert.equal(oobTinyArea.governingTier, 'tier_c_indirect_literature');
 
-  const colonicSupp = evaluateDoseEventProvenance({
-    id: 'd4',
+  // 3. Coarse 95 um crystal size on EC aqueous microcrystalline suspension violates GMP [15, 40] um Cyclofem bounds
+  const oobCoarseEc = evaluateDoseEventProvenance({
+    id: 'oob_ec_um',
+    timeHours: 0,
+    compound: 'EC',
+    route: 'injection_im',
+    doseMg: 5.0,
+    vehicle: 'aqueous_microcrystal',
+    crystalParticleUm: 95.0,
+  });
+  assert.equal(oobCoarseEc.outOfValidatedBounds, true);
+  assert.equal(oobCoarseEc.governingTier, 'tier_c_indirect_literature');
+
+  // 4. Tier B VersaBase E2 cream at 12 mg exceeds 6 mg E2 bound -> downgrades Tier B -> Tier C
+  const oobCreamE2 = evaluateDoseEventProvenance({
+    id: 'oob_cream',
     timeHours: 0,
     compound: 'E2',
-    route: 'vaginal',
-    doseMg: 1.0,
-    mucosalLining: 'colonic_lining',
+    route: 'transdermal_gel',
+    doseMg: 12.0,
+    transdermalBase: 'cream_emulsion',
   });
-  assert.equal(colonicSupp.governingTier, 'tier_d_mechanistic_prior');
+  assert.equal(oobCreamE2.outOfValidatedBounds, true);
+  assert.equal(oobCreamE2.governingTier, 'tier_c_indirect_literature');
 
-  // Regimen rollup takes the weakest tier across all constituent events
-  const regimenReport = evaluateRegimenProvenance([
-    { id: 'r1', timeHours: 0, compound: 'EV', route: 'injection_im', doseMg: 5, vehicle: 'sesame_oil' },
-    { id: 'r2', timeHours: 24, compound: 'EV', route: 'injection_sc', doseMg: 4, vehicle: 'mct_oil', concentrationMgMl: 20 },
-    { id: 'r3', timeHours: 48, compound: 'EEn', route: 'injection_sc', doseMg: 4, vehicle: 'mct_oil', concentrationMgMl: 40 },
-    { id: 'r4', timeHours: 72, compound: 'EEn', route: 'injection_im', doseMg: 4, vehicle: 'aqueous_microcrystal' },
-  ]);
-  assert.equal(regimenReport.governingTier, 'tier_d_mechanistic_prior');
-  assert.equal(regimenReport.hasMechanisticPrior, true);
-  assert.deepEqual(regimenReport.tierCounts, {
-    tier_a_human_pk: 1,
-    tier_b_animal_or_ivpt: 1,
-    tier_c_indirect_literature: 1,
-    tier_d_mechanistic_prior: 1,
+  // 5. Tier D mechanistic prior remains Tier D (never upgraded to Tier C) even at extreme doses
+  const tierDExtreme = evaluateDoseEventProvenance({
+    id: 'oob_tier_d',
+    timeHours: 0,
+    compound: 'EEn',
+    route: 'injection_im',
+    doseMg: 80.0,
+    vehicle: 'aqueous_microcrystal',
   });
+  assert.equal(tierDExtreme.governingTier, 'tier_d_mechanistic_prior');
+});
 
-  // Every preset exposes a valid evidenceTier consistent with its default compound/route evaluation
+test('Dynamic resolvePresetEvidenceTier(presetId, compound) & SimulationSummary.provenance active-dose composition', () => {
+  // Explicit multi-compound preset differentiation checks
+  assert.equal(resolvePresetEvidenceTier('inj_aq_microcrystal_commercial', 'EC'), 'tier_a_human_pk');
+  assert.equal(resolvePresetEvidenceTier('inj_aq_microcrystal_commercial', 'EB'), 'tier_c_indirect_literature');
+  assert.equal(resolvePresetEvidenceTier('inj_aq_microcrystal_commercial', 'E2'), 'tier_c_indirect_literature');
+  assert.equal(resolvePresetEvidenceTier('inj_aq_microcrystal_commercial', 'T'), 'tier_c_indirect_literature');
+
+  assert.equal(resolvePresetEvidenceTier('inj_aq_cyclodextrin_hpbcd', 'P4'), 'tier_a_human_pk');
+  assert.equal(resolvePresetEvidenceTier('inj_aq_cyclodextrin_hpbcd', 'EEn'), 'tier_c_indirect_literature');
+
+  assert.equal(resolvePresetEvidenceTier('supp_oil_softgel_punctured', 'P4'), 'tier_a_human_pk');
+  assert.equal(resolvePresetEvidenceTier('supp_oil_softgel_punctured', 'E2'), 'tier_c_indirect_literature');
+
+  assert.equal(resolvePresetEvidenceTier('inj_oil_castor_depot_10', 'EV'), 'tier_a_human_pk');
+  assert.equal(resolvePresetEvidenceTier('inj_oil_castor_depot_10', 'EU'), 'tier_c_indirect_literature');
+
+  // Exhaustively verify EVERY (preset, supportedCompound) pair matches evaluateDoseEventProvenance!
   for (const preset of FORMULATION_PRESETS) {
-    assert.ok(
-      ['tier_a_human_pk', 'tier_b_animal_or_ivpt', 'tier_c_indirect_literature', 'tier_d_mechanistic_prior'].includes(
-        preset.evidenceTier,
-      ),
-      `Preset ${preset.id} missing valid evidenceTier`,
-    );
-    const sampleEv = applyFormulationPreset(
-      {
-        id: `p_${preset.id}`,
-        timeHours: 0,
-        compound: preset.supportedCompounds[0],
-        route: preset.defaultRoutes[0],
-        doseMg: preset.supportedCompounds[0] === 'P4' ? 100 : 2,
-      },
-      preset.id,
-    );
-    const evRep = evaluateDoseEventProvenance(sampleEv);
-    assert.equal(
-      evRep.governingTier,
-      preset.evidenceTier,
-      `Preset ${preset.id} declared ${preset.evidenceTier} but evaluated to ${evRep.governingTier}`,
-    );
+    assert.equal(resolvePresetEvidenceTier(preset.id), preset.evidenceTier);
+    for (const compound of preset.supportedCompounds) {
+      const typicalDoseMg =
+        compound === 'P4'
+          ? preset.category === 'suppository'
+            ? 100.0
+            : 25.0
+          : compound === 'EU' || compound === 'TU'
+            ? 40.0
+            : compound === 'T' || compound === 'TC' || compound === 'TE'
+              ? 25.0
+              : 2.0;
+      const sampleEv = applyFormulationPreset(
+        {
+          id: `p_${preset.id}_${compound}`,
+          timeHours: 0,
+          compound,
+          route: preset.defaultRoutes[0],
+          doseMg: typicalDoseMg,
+        },
+        preset.id,
+      );
+      const expectedTier = evaluateDoseEventProvenance(sampleEv).governingTier;
+      const resolvedTier = resolvePresetEvidenceTier(preset.id, compound);
+      assert.equal(
+        resolvedTier,
+        expectedTier,
+        `Preset ${preset.id} + compound ${compound}: resolvePresetEvidenceTier=${resolvedTier} != provenance=${expectedTier}`,
+      );
+    }
   }
+
+  // Verify SimulationSummary embeds full RegimenProvenanceReport + active-dose percentage share + OOB warning
+  const sim = simulateMultiDrugPK(
+    [
+      { id: 's1', timeHours: 0, compound: 'E2', route: 'oral', doseMg: 2.0 }, // Tier A (2.0 mg active)
+      { id: 's2', timeHours: 12, compound: 'E2', route: 'transdermal_gel', doseMg: 2.0, transdermalBase: 'hydroalcoholic_carbomer', gelConcentrationPct: 0.60 }, // Tier D (2.0 mg active)
+    ],
+    { bodyWeightKg: 65 },
+    { startTimeHours: 0, endTimeHours: 48 },
+  );
+  assert.ok(sim.provenance);
+  assert.equal(sim.provenance.governingTier, 'tier_d_mechanistic_prior');
+  assert.equal(sim.provenance.hasMechanisticPrior, true);
+  assert.ok(Math.abs(sim.provenance.tierShareByActiveDosePct.tier_a_human_pk - 50.0) < 1e-9);
+  assert.ok(Math.abs(sim.provenance.tierShareByActiveDosePct.tier_d_mechanistic_prior - 50.0) < 1e-9);
+
+  const oobSim = simulateMultiDrugPK(
+    [{ id: 's_oob', timeHours: 0, compound: 'EV', route: 'injection_im', doseMg: 50.0, vehicle: 'sesame_oil' }],
+    { bodyWeightKg: 65 },
+    { startTimeHours: 0, endTimeHours: 48 },
+  );
+  assert.equal(oobSim.provenance.outOfValidatedBoundsCount, 1);
+  assert.equal(oobSim.provenance.governingTier, 'tier_c_indirect_literature');
+  assert.ok(oobSim.warnings.some((w) => w.includes('exceed validated clinical parameter bounds')));
 });

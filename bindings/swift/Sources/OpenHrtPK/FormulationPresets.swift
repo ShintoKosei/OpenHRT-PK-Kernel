@@ -95,10 +95,45 @@ public struct FormulationPreset: Sendable, Codable, Equatable, Identifiable {
     public let appearance: PhysicalAppearanceHint
     public let riskTier: PresetRiskTier
     public let evidenceTier: EvidenceTier
+    public let compoundEvidenceTiers: [CompoundId: EvidenceTier]
     public let title: BilingualText
     public let subtitle: BilingualText
     public let defaults: FormulationPresetDefaults
     public let cautionBanner: BilingualText?
+
+    public init(
+        id: String,
+        category: FormulationCategory,
+        supportedCompounds: [CompoundId],
+        defaultRoutes: [AdministrationRoute],
+        appearance: PhysicalAppearanceHint,
+        riskTier: PresetRiskTier,
+        evidenceTier: EvidenceTier,
+        compoundEvidenceTiers: [CompoundId: EvidenceTier] = [:],
+        title: BilingualText,
+        subtitle: BilingualText,
+        defaults: FormulationPresetDefaults,
+        cautionBanner: BilingualText?
+    ) {
+        self.id = id
+        self.category = category
+        self.supportedCompounds = supportedCompounds
+        self.defaultRoutes = defaultRoutes
+        self.appearance = appearance
+        self.riskTier = riskTier
+        self.evidenceTier = evidenceTier
+        self.compoundEvidenceTiers = compoundEvidenceTiers
+        self.title = title
+        self.subtitle = subtitle
+        self.defaults = defaults
+        self.cautionBanner = cautionBanner
+    }
+
+    public func evidenceTier(for compound: CompoundId?) -> EvidenceTier {
+        guard let compound else { return evidenceTier }
+        guard supportedCompounds.contains(compound) else { return .tierDMechanisticPrior }
+        return compoundEvidenceTiers[compound] ?? evidenceTier
+    }
 }
 
 public enum GuardrailSeverity: String, Sendable, Codable, CaseIterable {
@@ -162,6 +197,7 @@ public enum FormulationPresets {
             appearance: .viscousOil,
             riskTier: .standard,
             evidenceTier: .tierAHumanPk,
+            compoundEvidenceTiers: [.eu: .tierCIndirectLiterature],
             title: BilingualText(
                 zhCN: "高黏度蓖麻油缓释储库（Castor Oil，10 mg/mL）",
                 en: "High-Viscosity Castor Oil Depot (10 mg/mL)"
@@ -186,6 +222,7 @@ public enum FormulationPresets {
             appearance: .clearMediumOil,
             riskTier: .caution,
             evidenceTier: .tierCIndirectLiterature,
+            compoundEvidenceTiers: [.tc: .tierBAnimalOrIvpt, .te: .tierBAnimalOrIvpt],
             title: BilingualText(
                 zhCN: "自配高浓度 MCT 中链油剂（40 mg/mL + 20% BB）",
                 en: "Compounded High-Conc MCT Oil (40 mg/mL + 20% BB)"
@@ -213,6 +250,7 @@ public enum FormulationPresets {
             appearance: .ultraThinOil,
             riskTier: .caution,
             evidenceTier: .tierCIndirectLiterature,
+            compoundEvidenceTiers: [.tc: .tierBAnimalOrIvpt, .te: .tierBAnimalOrIvpt, .p4: .tierBAnimalOrIvpt],
             title: BilingualText(
                 zhCN: "超低黏度油酸乙酯高浓配方（Ethyl Oleate，50 mg/mL + 30% BB）",
                 en: "Ultra-Thin Ethyl Oleate High-Conc Depot (50 mg/mL + 30% BB)"
@@ -240,6 +278,7 @@ public enum FormulationPresets {
             appearance: .milkyWhiteSuspension,
             riskTier: .caution,
             evidenceTier: .tierAHumanPk,
+            compoundEvidenceTiers: [.ec: .tierAHumanPk, .eb: .tierCIndirectLiterature, .e2: .tierCIndirectLiterature, .t: .tierCIndirectLiterature],
             title: BilingualText(
                 zhCN: "药用级微晶水混悬针剂（摇匀呈牛奶状白色悬浊，d50 ≈ 25 μm）",
                 en: "Pharmaceutical Microcrystalline Aqueous Suspension (Milky White, d50 ≈ 25 μm)"
@@ -314,6 +353,7 @@ public enum FormulationPresets {
             appearance: .waterClearAqueous,
             riskTier: .criticalSpike,
             evidenceTier: .tierCIndirectLiterature,
+            compoundEvidenceTiers: [.p4: .tierAHumanPk, .e2: .tierCIndirectLiterature, .een: .tierCIndirectLiterature, .ev: .tierCIndirectLiterature, .ec: .tierCIndirectLiterature, .t: .tierCIndirectLiterature],
             title: BilingualText(
                 zhCN: "环糊精包合澄清真水溶液（HPβCD / SBEβCD，完全透明无沉淀）",
                 en: "Cyclodextrin Inclusion Aqueous Solution (HPβCD / SBEβCD, Water-Clear)"
@@ -386,6 +426,7 @@ public enum FormulationPresets {
             appearance: .clearAlcoholGel,
             riskTier: .highVariability,
             evidenceTier: .tierDMechanisticPrior,
+            compoundEvidenceTiers: [.e2: .tierDMechanisticPrior, .t: .tierAHumanPk],
             title: BilingualText(
                 zhCN: "自配高浓度纯醇卡波姆凝胶（0.5%–1.0%，无 IPM / 丙二醇助溶剂）",
                 en: "Compounded High-Strength Pure Hydroalcoholic Gel (0.5%-1.0%, No Enhancer)"
@@ -412,6 +453,7 @@ public enum FormulationPresets {
             appearance: .clearAlcoholGel,
             riskTier: .standard,
             evidenceTier: .tierCIndirectLiterature,
+            compoundEvidenceTiers: [.e2: .tierCIndirectLiterature, .t: .tierBAnimalOrIvpt],
             title: BilingualText(
                 zhCN: "自配高浓度 IPM / 促渗醇凝胶（0.5%–1.0%，含肉豆蔻酸异丙酯）",
                 en: "Compounded High-Strength IPM-Enhanced Gel (0.5%-1.0% + Isopropyl Myristate)"
@@ -472,8 +514,8 @@ public enum FormulationPresets {
                 areaCm2: 40.0
             ),
             cautionBanner: BilingualText(
-                zhCN: "勿按凝胶毫克数直接换算：Lenzetto 说明书实测 1/2/3 喷（1.53/3.06/4.59 mg）稳态均值为 17.8/28.2/29.5 pg/mL，每毫克血药浓度仅约为丙二醇凝胶的 1/3。",
-                en: "Do NOT equate mg-for-mg with gel: Lenzetto SmPC Day-14 Cavg is 17.8/28.2/29.5 pg/mL for 1/2/3 sprays (~0.36x per-mg exposure vs PG gel)."
+                zhCN: "勿按凝胶毫克数直接换算：Lenzetto 说明书实测 1/2/3 喷（1.53/3.06/4.59 mg）稳态均值为 35.5/48.7/54.8 pg/mL，每毫克血药浓度仅约为丙二醇凝胶的 1/3。",
+                en: "Do NOT equate mg-for-mg with gel: Lenzetto SmPC Day-14 Cavg is 35.5/48.7/54.8 pg/mL for 1/2/3 sprays (~0.36x per-mg exposure vs PG gel)."
             )
         ),
 
@@ -532,6 +574,7 @@ public enum FormulationPresets {
             appearance: .puncturedOilSoftgel,
             riskTier: .standard,
             evidenceTier: .tierAHumanPk,
+            compoundEvidenceTiers: [.p4: .tierAHumanPk, .e2: .tierCIndirectLiterature],
             title: BilingualText(
                 zhCN: "微粉化油悬软胶囊直肠/黏膜给药（如安琪坦 Utrogestan / Prometrium 润湿或刺破）",
                 en: "Micronized Oil Softgel Capsule Used Rectally/Vaginally (Utrogestan / Prometrium)"
@@ -581,6 +624,10 @@ public enum FormulationPresets {
 
     public static func preset(id: String) -> FormulationPreset? {
         byId[id]
+    }
+
+    public static func resolveEvidenceTier(id: String, compound: CompoundId? = nil) -> EvidenceTier? {
+        byId[id]?.evidenceTier(for: compound)
     }
 
     public static func list(
