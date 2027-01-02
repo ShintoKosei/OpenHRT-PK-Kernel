@@ -68,4 +68,4 @@ jobs:
         with:
           swift-version: '6.0'
       - run: cargo build --manifest-path rust/Cargo.toml --release
-      - run: swift test --package-path bindings/swift
+      - run: LD_LIBRARY_PATH="${PWD}/rust/target/release" swift test --package-path bindings/swift
