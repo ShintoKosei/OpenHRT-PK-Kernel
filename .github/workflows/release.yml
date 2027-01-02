@@ -280,8 +280,8 @@ jobs:
               for off, data in body_parts:
                   f.seek(off)
                   f.write(data)
+          print(f"Packed fat archive {out_path}: " + ", ".join(f"0x{ct:x}({len(d)}B)" for ct, _, d in slices))
           PY
-            lipo -archs "$1"
           }
 
           # 1. macOS arm64 + x86_64 (both cdylib & staticlib via apple-cross-action clang/ld64 wrappers)
