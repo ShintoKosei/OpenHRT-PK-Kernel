@@ -2,7 +2,9 @@
 //!
 //! Exports 8-byte-aligned linear-memory allocator/deallocator (`openhrt_wasm_alloc`,
 //! `openhrt_wasm_free`) safe for `Float64Array` views, plus flat `f64` entrypoints for
-//! multi-drug simulation and prediction intervals, all guarded by `std::panic::catch_unwind`.
+//! multi-drug simulation and prediction intervals. All entrypoints enforce fail-closed
+//! integer/domain validation (`OPENHRT_ERR_INVALID_INPUT`) with zero saturating float-to-int
+//! casts or silent enum fallbacks, and are guarded by `std::panic::catch_unwind`.
 
 use std::alloc::{alloc_zeroed, dealloc, Layout};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -54,60 +56,102 @@ pub unsafe extern "C" fn openhrt_wasm_free(ptr: *mut u8, byte_len: usize) {
     }));
 }
 
-fn decode_compound(code: u32) -> CompoundId {
-    match code {
-        0 => CompoundId::E2,
-        1 => CompoundId::EB,
-        2 => CompoundId::EV,
-        3 => CompoundId::EC,
-        4 => CompoundId::EEn,
-        5 => CompoundId::EU,
-        6 => CompoundId::T,
-        7 => CompoundId::TC,
-        8 => CompoundId::TE,
-        9 => CompoundId::TU,
-        10 => CompoundId::CPA,
-        11 => CompoundId::BICA,
-        12 => CompoundId::SPIRO,
-        13 => CompoundId::P4,
-        14 => CompoundId::FIN,
-        15 => CompoundId::DUT,
-        16 => CompoundId::LEUP,
-        17 => CompoundId::TRIP,
-        _ => CompoundId::E2,
+#[inline]
+fn decode_u32_code(val: f64, max_inclusive: u32) -> Result<u32, i32> {
+    if !val.is_finite() || val < 0.0 || val.fract() != 0.0 || val > (max_inclusive as f64) {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    Ok(val as u32)
+}
+
+#[inline]
+fn decode_optional_nonneg(val: f64, max_bound: f64) -> Result<Option<f64>, i32> {
+    if !val.is_finite() || val < 0.0 || val > max_bound {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    if val > 0.0 {
+        Ok(Some(val))
+    } else {
+        Ok(None)
     }
 }
 
-fn decode_route(code: u32) -> AdministrationRoute {
-    match code {
-        0 => AdministrationRoute::InjectionIm,
-        1 => AdministrationRoute::InjectionSc,
-        2 => AdministrationRoute::Oral,
-        3 => AdministrationRoute::Sublingual,
-        4 => AdministrationRoute::Buccal,
-        5 => AdministrationRoute::TransdermalGel,
-        6 => AdministrationRoute::TransdermalPatch,
-        7 => AdministrationRoute::PatchRemove,
-        8 => AdministrationRoute::SubcutaneousPellet,
-        9 => AdministrationRoute::Rectal,
-        10 => AdministrationRoute::Vaginal,
-        11 => AdministrationRoute::Nasal,
-        _ => AdministrationRoute::Oral,
+#[inline]
+fn decode_food_tristate(val: f64) -> Result<Option<bool>, i32> {
+    if !val.is_finite() || val.fract() != 0.0 {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    if val == -1.0 {
+        Ok(None)
+    } else if val == 0.0 {
+        Ok(Some(false))
+    } else if val == 1.0 {
+        Ok(Some(true))
+    } else {
+        Err(OPENHRT_ERR_INVALID_INPUT)
     }
 }
 
-fn decode_events_flat(events: &[f64], event_count: usize) -> Vec<DoseEvent> {
+fn decode_compound(val: f64) -> Result<CompoundId, i32> {
+    match decode_u32_code(val, 17)? {
+        0 => Ok(CompoundId::E2),
+        1 => Ok(CompoundId::EB),
+        2 => Ok(CompoundId::EV),
+        3 => Ok(CompoundId::EC),
+        4 => Ok(CompoundId::EEn),
+        5 => Ok(CompoundId::EU),
+        6 => Ok(CompoundId::T),
+        7 => Ok(CompoundId::TC),
+        8 => Ok(CompoundId::TE),
+        9 => Ok(CompoundId::TU),
+        10 => Ok(CompoundId::CPA),
+        11 => Ok(CompoundId::BICA),
+        12 => Ok(CompoundId::SPIRO),
+        13 => Ok(CompoundId::P4),
+        14 => Ok(CompoundId::FIN),
+        15 => Ok(CompoundId::DUT),
+        16 => Ok(CompoundId::LEUP),
+        17 => Ok(CompoundId::TRIP),
+        _ => Err(OPENHRT_ERR_INVALID_INPUT),
+    }
+}
+
+fn decode_route(val: f64) -> Result<AdministrationRoute, i32> {
+    match decode_u32_code(val, 11)? {
+        0 => Ok(AdministrationRoute::InjectionIm),
+        1 => Ok(AdministrationRoute::InjectionSc),
+        2 => Ok(AdministrationRoute::Oral),
+        3 => Ok(AdministrationRoute::Sublingual),
+        4 => Ok(AdministrationRoute::Buccal),
+        5 => Ok(AdministrationRoute::TransdermalGel),
+        6 => Ok(AdministrationRoute::TransdermalPatch),
+        7 => Ok(AdministrationRoute::PatchRemove),
+        8 => Ok(AdministrationRoute::SubcutaneousPellet),
+        9 => Ok(AdministrationRoute::Rectal),
+        10 => Ok(AdministrationRoute::Vaginal),
+        11 => Ok(AdministrationRoute::Nasal),
+        _ => Err(OPENHRT_ERR_INVALID_INPUT),
+    }
+}
+
+fn decode_events_flat(events: &[f64], event_count: usize) -> Result<Vec<DoseEvent>, i32> {
     let mut out = Vec::with_capacity(event_count);
     for i in 0..event_count {
         let row = &events[i * WASM_EVENT_STRIDE..(i + 1) * WASM_EVENT_STRIDE];
-        let mut ev = DoseEvent::new(
-            format!("w_{i}"),
-            row[0],
-            decode_compound(row[1] as u32),
-            decode_route(row[2] as u32),
-            row[3],
-        );
-        ev.vehicle = match row[4] as u32 {
+        let time_hours = row[0];
+        if !time_hours.is_finite() {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+        let compound = decode_compound(row[1])?;
+        let route = decode_route(row[2])?;
+        let dose_mg = row[3];
+        if !dose_mg.is_finite() || dose_mg < 0.0 || dose_mg > 100_000.0 {
+            return Err(OPENHRT_ERR_INVALID_INPUT);
+        }
+
+        let mut ev = DoseEvent::new(format!("w_{i}"), time_hours, compound, route, dose_mg);
+        ev.vehicle = match decode_u32_code(row[4], 11)? {
+            0 => None,
             1 => Some(DepotVehicle::CottonseedOil),
             2 => Some(DepotVehicle::CastorOil),
             3 => Some(DepotVehicle::PeanutSunflowerOil),
@@ -119,48 +163,36 @@ fn decode_events_flat(events: &[f64], event_count: usize) -> Vec<DoseEvent> {
             9 => Some(DepotVehicle::EthylOleate),
             10 => Some(DepotVehicle::AqueousCyclodextrin),
             11 => Some(DepotVehicle::AqueousMicellarEmulsion),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
-        ev.injection_site = match row[5] as u32 {
+        ev.injection_site = match decode_u32_code(row[5], 4)? {
+            0 => None,
             1 => Some(InjectionSite::Gluteal),
             2 => Some(InjectionSite::VastusLateralis),
             3 => Some(InjectionSite::Deltoid),
             4 => Some(InjectionSite::AbdominalSc),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
-        if row[6] > 0.0 {
-            ev.area_cm2 = Some(row[6]);
-        }
-        ev.skin_site = match row[7] as u32 {
+        ev.area_cm2 = decode_optional_nonneg(row[6], 20_000.0)?;
+        ev.skin_site = match decode_u32_code(row[7], 5)? {
+            0 => None,
             1 => Some(SkinApplicationSite::Forearm),
             2 => Some(SkinApplicationSite::Abdomen),
             3 => Some(SkinApplicationSite::Thigh),
             4 => Some(SkinApplicationSite::Axilla),
             5 => Some(SkinApplicationSite::ScrotalGenital),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
-        if row[8] > 0.0 {
-            ev.patch_release_ug_per_day = Some(row[8]);
-        }
-        ev.with_food = match row[9] as i32 {
-            0 => Some(false),
-            1 => Some(true),
-            _ => None,
-        };
-        // v1.1.0 compounded formulation fields (indices 10..17; 0 = unset)
-        if row[10] > 0.0 {
-            ev.concentration_mg_ml = Some(row[10]);
-        }
-        if row[11] > 0.0 {
-            ev.crystal_particle_um = Some(row[11]);
-        }
-        if row[12] > 0.0 {
-            ev.gel_concentration_pct = Some(row[12]);
-        }
-        if row[13] > 0.0 {
-            ev.retention_hours = Some(row[13]);
-        }
-        ev.transdermal_base = match row[14] as u32 {
+        ev.patch_release_ug_per_day = decode_optional_nonneg(row[8], 50_000.0)?;
+        ev.with_food = decode_food_tristate(row[9])?;
+
+        // v1.1+ compounded formulation fields (indices 10..17; 0 = unset)
+        ev.concentration_mg_ml = decode_optional_nonneg(row[10], 1000.0)?;
+        ev.crystal_particle_um = decode_optional_nonneg(row[11], 2000.0)?;
+        ev.gel_concentration_pct = decode_optional_nonneg(row[12], 100.0)?;
+        ev.retention_hours = decode_optional_nonneg(row[13], 10_000.0)?;
+        ev.transdermal_base = match decode_u32_code(row[14], 7)? {
+            0 => None,
             1 => Some(TransdermalVehicleBase::HydroalcoholicCarbomer),
             2 => Some(TransdermalVehicleBase::PropyleneGlycolGel),
             3 => Some(TransdermalVehicleBase::IpmEnhancedGel),
@@ -168,46 +200,62 @@ fn decode_events_flat(events: &[f64], event_count: usize) -> Vec<DoseEvent> {
             5 => Some(TransdermalVehicleBase::TranscutolGel),
             6 => Some(TransdermalVehicleBase::CreamEmulsion),
             7 => Some(TransdermalVehicleBase::OctisalateSpray),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
-        ev.suppository_base = match row[15] as u32 {
+        ev.suppository_base = match decode_u32_code(row[15], 5)? {
+            0 => None,
             1 => Some(SuppositoryBase::HardFatWitepsol),
             2 => Some(SuppositoryBase::CocoaButter),
             3 => Some(SuppositoryBase::EmulsifyingFat),
             4 => Some(SuppositoryBase::OilSoftgelCapsule),
             5 => Some(SuppositoryBase::PegMacrogol),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
-        ev.rectal_depth = match row[16] as u32 {
+        ev.rectal_depth = match decode_u32_code(row[16], 2)? {
+            0 => None,
             1 => Some(RectalPlacementDepth::LowerMiddle),
             2 => Some(RectalPlacementDepth::UpperPortal),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
-        ev.mucosal_lining = match row[17] as u32 {
+        ev.mucosal_lining = match decode_u32_code(row[17], 3)? {
+            0 => None,
             1 => Some(MucosalLiningType::NativeMucosa),
             2 => Some(MucosalLiningType::KeratinizedLining),
             3 => Some(MucosalLiningType::ColonicLining),
-            _ => None,
+            _ => return Err(OPENHRT_ERR_INVALID_INPUT),
         };
         out.push(ev);
     }
-    out
+    Ok(out)
 }
 
-fn decode_profile_flat(p: &[f64]) -> PatientProfile {
-    PatientProfile {
+fn decode_profile_flat(p: &[f64]) -> Result<PatientProfile, i32> {
+    if !p[0].is_finite() || p[0] <= 0.0 || p[0] > 500.0 {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    let albumin_opt = decode_optional_nonneg(p[1], 120.0)?;
+    let shbg_opt = decode_optional_nonneg(p[2], 1000.0)?;
+    if !p[3].is_finite() || p[3] < 0.0 || p[3] > 10_000.0 {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    if !p[4].is_finite() || p[4] < 0.0 || p[4] > 10_000.0 {
+        return Err(OPENHRT_ERR_INVALID_INPUT);
+    }
+    let hepatic_impairment = match decode_u32_code(p[5], 2)? {
+        0 => HepaticImpairment::None,
+        1 => HepaticImpairment::MildModerate,
+        2 => HepaticImpairment::Severe,
+        _ => return Err(OPENHRT_ERR_INVALID_INPUT),
+    };
+    Ok(PatientProfile {
         body_weight_kg: p[0],
         age_years: None,
-        albumin_g_l: if p[1] > 0.0 { Some(p[1]) } else { Some(43.0) },
-        baseline_shbg_nmol_l: if p[2] > 0.0 { Some(p[2]) } else { Some(45.0) },
-        endogenous_e2_pg_ml: Some(p[3].max(0.0)),
-        endogenous_t_ng_dl: Some(p[4].max(0.0)),
-        hepatic_impairment: match p[5] as u32 {
-            1 => HepaticImpairment::MildModerate,
-            2 => HepaticImpairment::Severe,
-            _ => HepaticImpairment::None,
-        },
-    }
+        albumin_g_l: Some(albumin_opt.unwrap_or(43.0)),
+        baseline_shbg_nmol_l: Some(shbg_opt.unwrap_or(45.0)),
+        endogenous_e2_pg_ml: Some(p[3]),
+        endogenous_t_ng_dl: Some(p[4]),
+        hepatic_impairment,
+    })
 }
 
 /// Runs multi-drug simulation over flat `f64` linear-memory buffers.
@@ -228,18 +276,30 @@ pub unsafe extern "C" fn openhrt_wasm_simulate_flat(
     if (event_count > 0 && events_f64_ptr.is_null())
         || profile_f64_ptr.is_null()
         || (max_points > 0 && out_f64_ptr.is_null())
+        || !start_h.is_finite()
+        || !end_h.is_finite()
+        || end_h < start_h
     {
         return OPENHRT_ERR_INVALID_INPUT;
     }
     catch_unwind(AssertUnwindSafe(|| {
+        let Some(total_event_elems) = event_count.checked_mul(WASM_EVENT_STRIDE) else {
+            return OPENHRT_ERR_INVALID_INPUT;
+        };
         let events_slice = if event_count == 0 {
             &[]
         } else {
-            core::slice::from_raw_parts(events_f64_ptr, event_count * WASM_EVENT_STRIDE)
+            core::slice::from_raw_parts(events_f64_ptr, total_event_elems)
         };
         let profile_slice = core::slice::from_raw_parts(profile_f64_ptr, WASM_PROFILE_LEN);
-        let events = decode_events_flat(events_slice, event_count);
-        let profile = decode_profile_flat(profile_slice);
+        let events = match decode_events_flat(events_slice, event_count) {
+            Ok(ev) => ev,
+            Err(code) => return code,
+        };
+        let profile = match decode_profile_flat(profile_slice) {
+            Ok(pr) => pr,
+            Err(code) => return code,
+        };
         let summary = simulate_multi_drug_pk(
             &events,
             &profile,
@@ -288,18 +348,35 @@ pub unsafe extern "C" fn openhrt_wasm_prediction_intervals_flat(
     if (event_count > 0 && events_f64_ptr.is_null())
         || profile_f64_ptr.is_null()
         || (max_points > 0 && out_f64_ptr.is_null())
+        || !start_h.is_finite()
+        || !end_h.is_finite()
+        || end_h < start_h
     {
         return OPENHRT_ERR_INVALID_INPUT;
     }
+    let engine_method = match method {
+        0 => UncertaintyEngineMethod::UnscentedUt,
+        1 => UncertaintyEngineMethod::QuasiMonteCarlo,
+        _ => return OPENHRT_ERR_INVALID_INPUT,
+    };
     catch_unwind(AssertUnwindSafe(|| {
+        let Some(total_event_elems) = event_count.checked_mul(WASM_EVENT_STRIDE) else {
+            return OPENHRT_ERR_INVALID_INPUT;
+        };
         let events_slice = if event_count == 0 {
             &[]
         } else {
-            core::slice::from_raw_parts(events_f64_ptr, event_count * WASM_EVENT_STRIDE)
+            core::slice::from_raw_parts(events_f64_ptr, total_event_elems)
         };
         let profile_slice = core::slice::from_raw_parts(profile_f64_ptr, WASM_PROFILE_LEN);
-        let events = decode_events_flat(events_slice, event_count);
-        let profile = decode_profile_flat(profile_slice);
+        let events = match decode_events_flat(events_slice, event_count) {
+            Ok(ev) => ev,
+            Err(code) => return code,
+        };
+        let profile = match decode_profile_flat(profile_slice) {
+            Ok(pr) => pr,
+            Err(code) => return code,
+        };
         let summary = compute_prediction_intervals(
             &events,
             &profile,
@@ -307,11 +384,7 @@ pub unsafe extern "C" fn openhrt_wasm_prediction_intervals_flat(
                 start_time_hours: Some(start_h),
                 end_time_hours: Some(end_h),
                 max_grid_steps: Some(600),
-                method: if method == 0 {
-                    UncertaintyEngineMethod::UnscentedUt
-                } else {
-                    UncertaintyEngineMethod::QuasiMonteCarlo
-                },
+                method: engine_method,
                 qmc_sample_count: if qmc_samples > 0 {
                     Some(qmc_samples as usize)
                 } else {
@@ -360,12 +433,110 @@ mod tests {
         let profile: [f64; 6] = [70.0, 43.0, 45.0, 0.0, 0.0, 0.0];
         let mut out = vec![0.0_f64; 512 * 6];
         let n = unsafe {
-            openhrt_wasm_simulate_flat(events.as_ptr(), 1, profile.as_ptr(), 0.0, 168.0, out.as_mut_ptr(), 512)
+            openhrt_wasm_simulate_flat(
+                events.as_ptr(),
+                1,
+                profile.as_ptr(),
+                0.0,
+                168.0,
+                out.as_mut_ptr(),
+                512,
+            )
         };
         assert!(n > 0);
         let n_pi = unsafe {
-            openhrt_wasm_prediction_intervals_flat(events.as_ptr(), 1, profile.as_ptr(), 0.0, 168.0, 0, 64, out.as_mut_ptr(), 512)
+            openhrt_wasm_prediction_intervals_flat(
+                events.as_ptr(),
+                1,
+                profile.as_ptr(),
+                0.0,
+                168.0,
+                0,
+                64,
+                out.as_mut_ptr(),
+                512,
+            )
         };
         assert!(n_pi > 0);
+    }
+
+    #[test]
+    fn wasm_fail_closed_rejects_saturating_or_out_of_range_codes() {
+        let base_ev: [f64; 18] = [
+            0.0, 2.0, 0.0, 5.0, 6.0, 0.0, 0.0, 0.0, 0.0, -1.0,
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        ];
+        let profile: [f64; 6] = [70.0, 43.0, 45.0, 0.0, 0.0, 0.0];
+        let mut out = vec![0.0_f64; 128 * 6];
+
+        let mut bad_cases: Vec<[f64; 18]> = Vec::new();
+        // Out-of-range, negative, fractional, and NaN compound/route/enum codes
+        for (idx, bad_val) in [
+            (1usize, 18.0),
+            (1, -1.0),
+            (1, 1.5),
+            (1, f64::NAN),
+            (2, 12.0),
+            (2, -0.5),
+            (3, -5.0),
+            (4, 12.0),
+            (5, 5.0),
+            (7, 6.0),
+            (9, 2.0),
+            (9, 0.5),
+            (12, 150.0),
+            (14, 8.0),
+            (15, 6.0),
+            (16, 3.0),
+            (17, 4.0),
+        ] {
+            let mut row = base_ev;
+            row[idx] = bad_val;
+            bad_cases.push(row);
+        }
+
+        unsafe {
+            for row in &bad_cases {
+                let rc = openhrt_wasm_simulate_flat(
+                    row.as_ptr(),
+                    1,
+                    profile.as_ptr(),
+                    0.0,
+                    24.0,
+                    out.as_mut_ptr(),
+                    128,
+                );
+                assert_eq!(rc, OPENHRT_ERR_INVALID_INPUT);
+            }
+
+            let bad_profile: [f64; 6] = [0.0, 43.0, 45.0, 0.0, 0.0, 0.0];
+            assert_eq!(
+                openhrt_wasm_simulate_flat(
+                    base_ev.as_ptr(),
+                    1,
+                    bad_profile.as_ptr(),
+                    0.0,
+                    24.0,
+                    out.as_mut_ptr(),
+                    128,
+                ),
+                OPENHRT_ERR_INVALID_INPUT
+            );
+
+            assert_eq!(
+                openhrt_wasm_prediction_intervals_flat(
+                    base_ev.as_ptr(),
+                    1,
+                    profile.as_ptr(),
+                    0.0,
+                    24.0,
+                    2,
+                    32,
+                    out.as_mut_ptr(),
+                    128,
+                ),
+                OPENHRT_ERR_INVALID_INPUT
+            );
+        }
     }
 }

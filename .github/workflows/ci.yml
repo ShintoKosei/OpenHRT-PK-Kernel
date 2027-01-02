@@ -5,9 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   typescript:
-    name: TypeScript Strict & Clinical Benchmarks
+    name: TypeScript Strict, Provenance & Empirical Validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,7 +23,7 @@ jobs:
       - run: npm test
 
   rust:
-    name: Rust Core, C-ABI Smoke & WASM Parity
+    name: Rust Core, Fail-Closed C-ABI Smoke & WASM Parity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -31,13 +35,13 @@ jobs:
           targets: wasm32-unknown-unknown
       - run: cargo test --manifest-path rust/Cargo.toml --all-features
       - run: cargo build --manifest-path rust/Cargo.toml --release
-      - name: Compile & Run C-ABI Smoke Test
+      - name: Compile & Run Fail-Closed C-ABI Smoke Test
         run: |
           gcc -std=c99 -O2 -Wall -Wextra -Werror rust/tests/c_abi_smoke.c \
             rust/target/release/libopenhrt_pk_kernel.a -lm -lpthread -ldl \
             -o /tmp/c_abi_smoke
           /tmp/c_abi_smoke
-      - name: Build & Verify WASM Linear-Memory Parity
+      - name: Build & Verify WASM Linear-Memory Parity & Fail-Closed Guard
         run: |
           npm install
           npm run build

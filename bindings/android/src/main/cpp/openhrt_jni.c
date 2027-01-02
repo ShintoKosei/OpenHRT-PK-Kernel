@@ -1,5 +1,5 @@
 /*
- * OpenHRT-PK-Kernel v1.1.0 — Zero-Reflection C99 JNI Bridge for Android
+ * OpenHRT-PK-Kernel v1.2.0 — Zero-Reflection C99 JNI Bridge for Android
  *
  * Crosses JNI via flat binary wire buffers (168B OpenHrtDoseEventC, 48B OpenHrtLabObservationC)
  * and contiguous jdoubleArray bulk transfers (SetDoubleArrayRegion) so 120fps Compose/Miuix
@@ -55,6 +55,13 @@ static double read_f64_le(const uint8_t *p) {
     double v = 0.0;
     memcpy(&v, p, sizeof(double));
     return v;
+}
+
+static uint8_t clamp_jint_to_u8_fail_closed(jint v) {
+    if (v < 0 || v > 255) {
+        return 255u;
+    }
+    return (uint8_t)v;
 }
 
 /*
@@ -120,7 +127,7 @@ static OpenHrtPatientProfileC make_profile(
     p.baseline_shbg_nmol_l = (double)baseline_shbg_nmol_l;
     p.endogenous_e2_pg_ml  = (double)endogenous_e2_pg_ml;
     p.endogenous_t_ng_dl   = (double)endogenous_t_ng_dl;
-    p.hepatic_impairment   = (uint8_t)(hepatic_impairment & 0xFF);
+    p.hepatic_impairment   = clamp_jint_to_u8_fail_closed(hepatic_impairment);
     return p;
 }
 
@@ -219,6 +226,9 @@ Java_org_openhrt_pk_OpenHrtNative_nativeSimulateMultiDrugPk(
     jint max_grid_steps
 ) {
     (void)clazz;
+    if (max_grid_steps < 0) {
+        return make_error_double_array(env, OPENHRT_ERR_INVALID_INPUT);
+    }
     OpenHrtDoseEventC *events = NULL;
     int rc = decode_events_byte_array(env, events_wire, events_count, &events);
     if (rc != OPENHRT_OK) {
@@ -236,7 +246,7 @@ Java_org_openhrt_pk_OpenHrtNative_nativeSimulateMultiDrugPk(
         profile,
         (double)start_time_hours,
         (double)end_time_hours,
-        max_grid_steps > 0 ? (uint32_t)max_grid_steps : 0u
+        (uint32_t)max_grid_steps
     );
     free(events);
 
@@ -367,6 +377,9 @@ Java_org_openhrt_pk_OpenHrtNative_nativeComputePredictionIntervals(
     jint qmc_sample_count
 ) {
     (void)clazz;
+    if (qmc_sample_count < 0) {
+        return make_error_double_array(env, OPENHRT_ERR_INVALID_INPUT);
+    }
     OpenHrtDoseEventC *events = NULL;
     int rc = decode_events_byte_array(env, events_wire, events_count, &events);
     if (rc != OPENHRT_OK) {
@@ -384,8 +397,8 @@ Java_org_openhrt_pk_OpenHrtNative_nativeComputePredictionIntervals(
         profile,
         (double)start_time_hours,
         (double)end_time_hours,
-        (uint8_t)(method & 0xFF),
-        qmc_sample_count > 0 ? (uint32_t)qmc_sample_count : 0u
+        clamp_jint_to_u8_fail_closed(method),
+        (uint32_t)qmc_sample_count
     );
     free(events);
 
