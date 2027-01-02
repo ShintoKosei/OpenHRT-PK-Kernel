@@ -117,3 +117,46 @@ test('Property 4: Monotonic quantile ordering across 20 fuzzed multi-route sched
     }
   }
 });
+
+test('Property 5: Orthogonal epistemic variance strictly widens prediction intervals across Tier A < Tier B < Tier C < Tier D and out-of-bounds', () => {
+  const profile = { bodyWeightKg: 65, baselineShbgNmolL: 45 };
+  // Compare 4 transdermal E2 gel formulations sharing the exact same `e2_gel` route bucket!
+  const tierAGel = [{ id: 'ta', timeHours: 0, compound: 'E2', route: 'transdermal_gel', doseMg: 1.5, areaCm2: 300, transdermalBase: 'hydroalcoholic_carbomer', gelConcentrationPct: 0.06 }];
+  const tierBIpm = [{ id: 'tb', timeHours: 0, compound: 'E2', route: 'transdermal_gel', doseMg: 1.5, areaCm2: 300, transdermalBase: 'ipm_enhanced_gel', gelConcentrationPct: 0.10 }];
+  const tierCIpmHigh = [{ id: 'tc', timeHours: 0, compound: 'E2', route: 'transdermal_gel', doseMg: 1.5, areaCm2: 300, transdermalBase: 'ipm_enhanced_gel', gelConcentrationPct: 0.60 }];
+  const tierDCrust = [{ id: 'td', timeHours: 0, compound: 'E2', route: 'transdermal_gel', doseMg: 1.5, areaCm2: 300, transdermalBase: 'hydroalcoholic_carbomer', gelConcentrationPct: 0.60 }];
+
+  const spanAtMid = (evs) => {
+    const pi = computePredictionIntervals(evs, profile, { startTimeHours: 6, endTimeHours: 24, method: 'unscented_ut' });
+    const mid = pi.points[Math.floor(pi.points.length / 2)];
+    return { span: mid.p95PgMl / mid.p05PgMl, tier: pi.governingEvidenceTier, oob: pi.outOfValidatedBounds };
+  };
+
+  const sA = spanAtMid(tierAGel);
+  const sB = spanAtMid(tierBIpm);
+  const sC = spanAtMid(tierCIpmHigh);
+  const sD = spanAtMid(tierDCrust);
+
+  assert.equal(sA.tier, 'tier_a_human_pk');
+  assert.equal(sB.tier, 'tier_b_animal_or_ivpt');
+  assert.equal(sC.tier, 'tier_c_indirect_literature');
+  assert.equal(sD.tier, 'tier_d_mechanistic_prior');
+  assert.ok(sA.span < sB.span && sB.span < sC.span && sC.span < sD.span, `Expected monotonic span widening: A=${sA.span} < B=${sB.span} < C=${sC.span} < D=${sD.span}`);
+
+  // Out-of-validated-bounds 50 mg EV bolus has wider relative P95/P05 span than in-bounds 5 mg EV
+  const piIn = computePredictionIntervals(
+    [{ id: 'in', timeHours: 0, compound: 'EV', route: 'injection_im', doseMg: 5.0, vehicle: 'sesame_oil' }],
+    profile,
+    { startTimeHours: 48, endTimeHours: 72, method: 'unscented_ut' },
+  );
+  const piOob = computePredictionIntervals(
+    [{ id: 'oob', timeHours: 0, compound: 'EV', route: 'injection_im', doseMg: 50.0, vehicle: 'sesame_oil' }],
+    profile,
+    { startTimeHours: 48, endTimeHours: 72, method: 'unscented_ut' },
+  );
+  assert.equal(piIn.outOfValidatedBounds, false);
+  assert.equal(piOob.outOfValidatedBounds, true);
+  const spanIn = piIn.points[0].p95PgMl / piIn.points[0].p05PgMl;
+  const spanOob = piOob.points[0].p95PgMl / piOob.points[0].p05PgMl;
+  assert.ok(spanOob > spanIn * 1.15, `Expected OOB span (${spanOob}) > 1.15x in-bounds span (${spanIn})`);
+});

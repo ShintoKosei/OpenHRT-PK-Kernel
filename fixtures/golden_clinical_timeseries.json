@@ -1,0 +1,957 @@
+[
+  {
+    "studyId": "sierra_ramirez_2011_cyclofem_5mg_ec_im",
+    "studyCitation": "Sierra-Ramirez et al. 2011 Contraception 84(6):565-570 (Cyclofem 5 mg EC aqueous microcrystalline IM, N=20, LC-MS/MS)",
+    "sampleSizeN": 20,
+    "assayPlatform": "lc_ms_ms",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "injectable_aqueous",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
+    "events": [
+      {
+        "id": "ec1",
+        "timeHours": 0,
+        "compound": "EC",
+        "route": "injection_im",
+        "doseMg": 5.0,
+        "vehicle": "aqueous_microcrystal"
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 12.0,
+        "observedMean": 88.0,
+        "observedCvPct": 44.0
+      },
+      {
+        "timeHours": 24.0,
+        "observedMean": 192.0,
+        "observedCvPct": 41.0
+      },
+      {
+        "timeHours": 48.0,
+        "observedMean": 241.0,
+        "observedCvPct": 42.0
+      },
+      {
+        "timeHours": 96.0,
+        "observedMean": 168.0,
+        "observedCvPct": 43.0
+      },
+      {
+        "timeHours": 168.0,
+        "observedMean": 110.0,
+        "observedCvPct": 46.0
+      },
+      {
+        "timeHours": 240.0,
+        "observedMean": 68.0,
+        "observedCvPct": 49.0
+      },
+      {
+        "timeHours": 336.0,
+        "observedMean": 34.0,
+        "observedCvPct": 52.0
+      }
+    ]
+  },
+  {
+    "studyId": "oriowo_dusterberg_ev_5mg_sesame_im",
+    "studyCitation": "Oriowo et al. 1980 & Dusterberg & Nishino 1982 / TFS Meta-Analysis (5 mg EV USP vegetable oil IM, N=112 pooled)",
+    "sampleSizeN": 112,
+    "assayPlatform": "lc_ms_ms",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "injectable_oil",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
+    "events": [
+      {
+        "id": "ev1",
+        "timeHours": 0,
+        "compound": "EV",
+        "route": "injection_im",
+        "doseMg": 5.0,
+        "vehicle": "sesame_oil"
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 12.0,
+        "observedMean": 78.0,
+        "observedCvPct": 55.0
+      },
+      {
+        "timeHours": 24.0,
+        "observedMean": 195.0,
+        "observedCvPct": 50.0
+      },
+      {
+        "timeHours": 48.0,
+        "observedMean": 295.0,
+        "observedCvPct": 52.0
+      },
+      {
+        "timeHours": 72.0,
+        "observedMean": 284.0,
+        "observedCvPct": 51.0
+      },
+      {
+        "timeHours": 120.0,
+        "observedMean": 190.0,
+        "observedCvPct": 54.0
+      },
+      {
+        "timeHours": 168.0,
+        "observedMean": 112.0,
+        "observedCvPct": 58.0
+      },
+      {
+        "timeHours": 240.0,
+        "observedMean": 49.0,
+        "observedCvPct": 62.0
+      }
+    ]
+  },
+  {
+    "studyId": "fda_depo_estradiol_ec_5mg_cottonseed_im",
+    "studyCitation": "FDA Depo-Estradiol / Oriowo et al. 1980 & TFS Meta-Analysis (5 mg EC cottonseed oil IM, N=18)",
+    "sampleSizeN": 18,
+    "assayPlatform": "unknown_immunoassay",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "injectable_oil",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
+    "events": [
+      {
+        "id": "ec_oil",
+        "timeHours": 0,
+        "compound": "EC",
+        "route": "injection_im",
+        "doseMg": 5.0,
+        "vehicle": "cottonseed_oil"
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 24.0,
+        "observedMean": 58.0,
+        "observedCvPct": 50.0
+      },
+      {
+        "timeHours": 72.0,
+        "observedMean": 145.0,
+        "observedCvPct": 47.0
+      },
+      {
+        "timeHours": 96.0,
+        "observedMean": 152.0,
+        "observedCvPct": 48.0
+      },
+      {
+        "timeHours": 168.0,
+        "observedMean": 124.0,
+        "observedCvPct": 49.0
+      },
+      {
+        "timeHours": 240.0,
+        "observedMean": 91.0,
+        "observedCvPct": 53.0
+      },
+      {
+        "timeHours": 336.0,
+        "observedMean": 58.0,
+        "observedCvPct": 57.0
+      }
+    ]
+  },
+  {
+    "studyId": "wiemeyer_garza_flores_perlutan_een_10mg_im",
+    "studyCitation": "Wiemeyer et al. 1986 & Garza-Flores et al. 1991 (Perlutan 10 mg EEn oil IM multi-day profile, N=15)",
+    "sampleSizeN": 15,
+    "assayPlatform": "unknown_immunoassay",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "injectable_oil",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
+    "events": [
+      {
+        "id": "een10",
+        "timeHours": 0,
+        "compound": "EEn",
+        "route": "injection_im",
+        "doseMg": 10.0,
+        "vehicle": "sesame_oil"
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 24.0,
+        "observedMean": 55.0,
+        "observedCvPct": 48.0
+      },
+      {
+        "timeHours": 72.0,
+        "observedMean": 195.0,
+        "observedCvPct": 45.0
+      },
+      {
+        "timeHours": 120.0,
+        "observedMean": 262.0,
+        "observedCvPct": 44.0
+      },
+      {
+        "timeHours": 168.0,
+        "observedMean": 255.0,
+        "observedCvPct": 46.0
+      },
+      {
+        "timeHours": 240.0,
+        "observedMean": 198.0,
+        "observedCvPct": 50.0
+      },
+      {
+        "timeHours": 336.0,
+        "observedMean": 128.0,
+        "observedCvPct": 54.0
+      },
+      {
+        "timeHours": 480.0,
+        "observedMean": 64.0,
+        "observedCvPct": 58.0
+      }
+    ]
+  },
+  {
+    "studyId": "fda_nda022038_divigel_1mg_day14_profile",
+    "studyCitation": "FDA Divigel NDA 022038 Clinical Pharmacology Review (1.0 mg/day 0.1% PG gel Day-14 steady-state 24h profile, N=21)",
+    "sampleSizeN": 21,
+    "assayPlatform": "lc_ms_ms",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "transdermal_gel",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 65,
+      "ageYears": 54,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 4.0,
+      "endogenousTNgDl": 15
+    },
+    "events": [
+      {
+        "id": "dv_0",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_1",
+        "timeHours": 24,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_2",
+        "timeHours": 48,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_3",
+        "timeHours": 72,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_4",
+        "timeHours": 96,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_5",
+        "timeHours": 120,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_6",
+        "timeHours": 144,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_7",
+        "timeHours": 168,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_8",
+        "timeHours": 192,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_9",
+        "timeHours": 216,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_10",
+        "timeHours": 240,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_11",
+        "timeHours": 264,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_12",
+        "timeHours": 288,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv_13",
+        "timeHours": 312,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 312.0,
+        "observedMean": 26.8,
+        "observedCvPct": 88.0
+      },
+      {
+        "timeHours": 316.0,
+        "observedMean": 51.5,
+        "observedCvPct": 86.0
+      },
+      {
+        "timeHours": 320.0,
+        "observedMean": 46.2,
+        "observedCvPct": 84.0
+      },
+      {
+        "timeHours": 324.0,
+        "observedMean": 37.0,
+        "observedCvPct": 85.0
+      },
+      {
+        "timeHours": 330.0,
+        "observedMean": 30.1,
+        "observedCvPct": 87.0
+      },
+      {
+        "timeHours": 336.0,
+        "observedMean": 27.4,
+        "observedCvPct": 89.0
+      }
+    ]
+  },
+  {
+    "studyId": "emc_smpc11175_lenzetto_2sprays_day14_profile",
+    "studyCitation": "EMC Lenzetto 1.53 mg/spray SmPC Section 5.2 (2 sprays = 3.06 mg/day Day-14 steady-state 24h profile, N=24)",
+    "sampleSizeN": 24,
+    "assayPlatform": "lc_ms_ms",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "transdermal_spray",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 66,
+      "ageYears": 54,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 18.0,
+      "endogenousTNgDl": 15
+    },
+    "events": [
+      {
+        "id": "lz2_0",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_1",
+        "timeHours": 24,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_2",
+        "timeHours": 48,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_3",
+        "timeHours": 72,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_4",
+        "timeHours": 96,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_5",
+        "timeHours": 120,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_6",
+        "timeHours": 144,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_7",
+        "timeHours": 168,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_8",
+        "timeHours": 192,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_9",
+        "timeHours": 216,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_10",
+        "timeHours": 240,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_11",
+        "timeHours": 264,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_12",
+        "timeHours": 288,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_13",
+        "timeHours": 312,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 312.0,
+        "observedMean": 39.0,
+        "observedCvPct": 55.0
+      },
+      {
+        "timeHours": 316.0,
+        "observedMean": 58.4,
+        "observedCvPct": 56.0
+      },
+      {
+        "timeHours": 320.0,
+        "observedMean": 53.5,
+        "observedCvPct": 55.0
+      },
+      {
+        "timeHours": 324.0,
+        "observedMean": 48.7,
+        "observedCvPct": 56.0
+      },
+      {
+        "timeHours": 336.0,
+        "observedMean": 39.5,
+        "observedCvPct": 57.0
+      }
+    ]
+  },
+  {
+    "studyId": "fda_nda020375_climara_100ug_7day_wear",
+    "studyCitation": "FDA Climara NDA 020375 Prescribing Information (100 ug/day 7-day matrix patch serum E2 wear profile, N=36)",
+    "sampleSizeN": 36,
+    "assayPlatform": "unknown_immunoassay",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "transdermal_patch",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 65,
+      "ageYears": 53,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 8.0,
+      "endogenousTNgDl": 15
+    },
+    "events": [
+      {
+        "id": "cl100",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_patch",
+        "doseMg": 7.6,
+        "patchReleaseUgPerDay": 100.0
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 12.0,
+        "observedMean": 62.0,
+        "observedCvPct": 68.0
+      },
+      {
+        "timeHours": 24.0,
+        "observedMean": 86.0,
+        "observedCvPct": 65.0
+      },
+      {
+        "timeHours": 72.0,
+        "observedMean": 100.0,
+        "observedCvPct": 64.0
+      },
+      {
+        "timeHours": 120.0,
+        "observedMean": 88.0,
+        "observedCvPct": 66.0
+      },
+      {
+        "timeHours": 168.0,
+        "observedMean": 70.0,
+        "observedCvPct": 70.0
+      }
+    ]
+  },
+  {
+    "studyId": "price_1997_sublingual_1mg_e2_curve",
+    "studyCitation": "Price et al. 1997 Obstet Gynecol 89:340-345 (PMID 9052579, 1.0 mg single sublingual micronized E2 24h curve, N=10)",
+    "sampleSizeN": 10,
+    "assayPlatform": "unknown_immunoassay",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "sublingual",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
+    "events": [
+      {
+        "id": "sl1",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "sublingual",
+        "doseMg": 1.0
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 0.5,
+        "observedMean": 340.0,
+        "observedCvPct": 65.0
+      },
+      {
+        "timeHours": 1.0,
+        "observedMean": 450.0,
+        "observedCvPct": 62.5
+      },
+      {
+        "timeHours": 2.0,
+        "observedMean": 275.0,
+        "observedCvPct": 60.0
+      },
+      {
+        "timeHours": 4.0,
+        "observedMean": 68.0,
+        "observedCvPct": 58.0
+      },
+      {
+        "timeHours": 8.0,
+        "observedMean": 24.0,
+        "observedCvPct": 55.0
+      },
+      {
+        "timeHours": 24.0,
+        "observedMean": 11.0,
+        "observedCvPct": 54.0
+      }
+    ]
+  },
+  {
+    "studyId": "lauritzen_1986_rectal_1mg_witepsol_e2",
+    "studyCitation": "Lauritzen 1986 / Kuhl 2005 (1.0 mg micronized E2 lower/middle rectal Witepsol hard-fat suppository, N=12)",
+    "sampleSizeN": 12,
+    "assayPlatform": "unknown_immunoassay",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "rectal_vaginal",
+    "analyte": "estradiol_pg_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
+    "events": [
+      {
+        "id": "rc1",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "rectal",
+        "doseMg": 1.0,
+        "suppositoryBase": "hard_fat_witepsol",
+        "rectalDepth": "lower_middle"
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 1.5,
+        "observedMean": 480.0,
+        "observedCvPct": 49.0
+      },
+      {
+        "timeHours": 3.0,
+        "observedMean": 620.0,
+        "observedCvPct": 48.0
+      },
+      {
+        "timeHours": 6.0,
+        "observedMean": 430.0,
+        "observedCvPct": 50.0
+      },
+      {
+        "timeHours": 12.0,
+        "observedMean": 155.0,
+        "observedCvPct": 53.0
+      },
+      {
+        "timeHours": 24.0,
+        "observedMean": 22.0,
+        "observedCvPct": 58.0
+      }
+    ]
+  },
+  {
+    "studyId": "mircioiu_1998_vaginal_p4_100mg_cocoa",
+    "studyCitation": "Mircioiu et al. 1998 Eur J Drug Metab Pharmacokinet 23(3):397-402 (PMID 9842982, 100 mg P4 cocoa-butter suppository, N=12)",
+    "sampleSizeN": 12,
+    "assayPlatform": "lc_ms_ms",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "rectal_vaginal",
+    "analyte": "progesterone_ng_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
+    "events": [
+      {
+        "id": "vp100",
+        "timeHours": 0,
+        "compound": "P4",
+        "route": "vaginal",
+        "doseMg": 100.0,
+        "suppositoryBase": "cocoa_butter"
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 2.0,
+        "observedMean": 4.4,
+        "observedCvPct": 42.0
+      },
+      {
+        "timeHours": 4.0,
+        "observedMean": 6.8,
+        "observedCvPct": 40.0
+      },
+      {
+        "timeHours": 8.0,
+        "observedMean": 8.0,
+        "observedCvPct": 39.0
+      },
+      {
+        "timeHours": 12.0,
+        "observedMean": 7.0,
+        "observedCvPct": 43.0
+      },
+      {
+        "timeHours": 24.0,
+        "observedMean": 4.3,
+        "observedCvPct": 48.0
+      }
+    ]
+  },
+  {
+    "studyId": "hpra_androcur_100mg_oral_cpa_biphasic",
+    "studyCitation": "HPRA Androcur 100 mg SmPC Section 5.2 (Single 100 mg oral micronized CPA biphasic plasma profile, N=18)",
+    "sampleSizeN": 18,
+    "assayPlatform": "lc_ms_ms",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "adjunct_oral_depot",
+    "analyte": "cpa_ng_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
+    "events": [
+      {
+        "id": "cpa100",
+        "timeHours": 0,
+        "compound": "CPA",
+        "route": "oral",
+        "doseMg": 100.0
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 1.5,
+        "observedMean": 192.0,
+        "observedCvPct": 35.0
+      },
+      {
+        "timeHours": 2.8,
+        "observedMean": 239.2,
+        "observedCvPct": 34.0
+      },
+      {
+        "timeHours": 8.0,
+        "observedMean": 172.0,
+        "observedCvPct": 36.0
+      },
+      {
+        "timeHours": 24.0,
+        "observedMean": 84.0,
+        "observedCvPct": 40.0
+      },
+      {
+        "timeHours": 48.0,
+        "observedMean": 56.0,
+        "observedCvPct": 42.0
+      }
+    ]
+  },
+  {
+    "studyId": "fda_nda019732_lupron_7_5mg_plga_monthly",
+    "studyCitation": "FDA Lupron Depot 7.5 mg NDA 019732 & Zhou et al. 2018 (1-month PLGA microsphere triphasic burst-lag-erosion profile, N=32)",
+    "sampleSizeN": 32,
+    "assayPlatform": "lc_ms_ms",
+    "evidenceTier": "tier_a_human_pk",
+    "routeCategory": "adjunct_oral_depot",
+    "analyte": "gnrh_peptide_ng_ml",
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 450
+    },
+    "events": [
+      {
+        "id": "leup75",
+        "timeHours": 0,
+        "compound": "LEUP",
+        "route": "injection_im",
+        "doseMg": 7.5
+      }
+    ],
+    "points": [
+      {
+        "timeHours": 4.0,
+        "observedMean": 20.0,
+        "observedCvPct": 45.0
+      },
+      {
+        "timeHours": 72.0,
+        "observedMean": 0.34,
+        "observedCvPct": 42.0
+      },
+      {
+        "timeHours": 168.0,
+        "observedMean": 0.48,
+        "observedCvPct": 38.0
+      },
+      {
+        "timeHours": 336.0,
+        "observedMean": 0.43,
+        "observedCvPct": 36.0
+      },
+      {
+        "timeHours": 624.0,
+        "observedMean": 0.36,
+        "observedCvPct": 37.0
+      }
+    ]
+  }
+]

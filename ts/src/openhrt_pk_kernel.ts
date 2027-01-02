@@ -34,7 +34,10 @@
  */
 
 import {
+  evaluateDoseEventProvenance,
   evaluateRegimenProvenance,
+  evidenceTierRank,
+  type EvidenceTier,
   type RegimenProvenanceReport,
 } from './provenance/index.js';
 
@@ -2224,6 +2227,8 @@ export interface PredictionIntervalOptions {
   readonly targetWindowPgMl?: readonly [number, number];
   /** Supraphysiologic caution threshold in pg/mL (default 300). */
   readonly supraphysiologicThresholdPgMl?: number;
+  /** Multiplier on 4-tier epistemic model log-SD (default 1.0; set 0.0 for pure IIV sensitivity ablation). */
+  readonly epistemicVarianceScale?: number;
 }
 
 export interface EstradiolQuantilePoint {
@@ -2245,6 +2250,8 @@ export interface PredictionIntervalSummary {
   readonly method: UncertaintyEngineMethod;
   readonly sampleCount: number;
   readonly isPosteriorCalibrated: boolean;
+  readonly governingEvidenceTier: EvidenceTier;
+  readonly outOfValidatedBounds: boolean;
   readonly points: readonly EstradiolQuantilePoint[];
 }
 
@@ -2385,14 +2392,42 @@ export function computePredictionIntervals(
   });
 
   if (baseSim.timeline.length === 0) {
-    return { method, sampleCount: 0, isPosteriorCalibrated: isCalibrated, points: [] };
+    return {
+      method,
+      sampleCount: 0,
+      isPosteriorCalibrated: isCalibrated,
+      governingEvidenceTier: baseSim.provenance.governingTier,
+      outOfValidatedBounds: baseSim.provenance.outOfValidatedBoundsCount > 0,
+      points: [],
+    };
   }
 
   const patchWindows = pairPatchWindows(events);
   const activeBucketsSet = new Set<CalibrationRouteBucket>();
+  const bucketWorstTier = new Map<CalibrationRouteBucket, EvidenceTier>();
+  const bucketAnyOob = new Map<CalibrationRouteBucket, boolean>();
+  let governingEvidenceTier: EvidenceTier = 'tier_a_human_pk';
+  let anyE2OutOfBounds = false;
+
   for (const ev of events) {
     const b = classifyE2RouteBucket(ev);
-    if (b && ev.doseMg > 0) activeBucketsSet.add(b);
+    if (b && ev.doseMg > 0) {
+      activeBucketsSet.add(b);
+      const rep = evaluateDoseEventProvenance(ev);
+      const prevTier = bucketWorstTier.get(b) ?? 'tier_a_human_pk';
+      if (evidenceTierRank(rep.governingTier) > evidenceTierRank(prevTier)) {
+        bucketWorstTier.set(b, rep.governingTier);
+      } else if (!bucketWorstTier.has(b)) {
+        bucketWorstTier.set(b, rep.governingTier);
+      }
+      if (rep.outOfValidatedBounds) {
+        bucketAnyOob.set(b, true);
+        anyE2OutOfBounds = true;
+      }
+      if (evidenceTierRank(rep.governingTier) > evidenceTierRank(governingEvidenceTier)) {
+        governingEvidenceTier = rep.governingTier;
+      }
+    }
   }
   const activeBuckets = [...activeBucketsSet];
 
@@ -2412,7 +2447,14 @@ export function computePredictionIntervals(
         probSupraphysiologic: c > supraThresh ? 1.0 : 0.0,
       };
     });
-    return { method, sampleCount: 1, isPosteriorCalibrated: isCalibrated, points: pts };
+    return {
+      method,
+      sampleCount: 1,
+      isPosteriorCalibrated: isCalibrated,
+      governingEvidenceTier: baseSim.provenance.governingTier,
+      outOfValidatedBounds: baseSim.provenance.outOfValidatedBoundsCount > 0,
+      points: pts,
+    };
   }
 
   // Build 2x2 Cholesky factor L_b for each active route bucket over [delta_beta, delta_alpha]
@@ -2428,13 +2470,33 @@ export function computePredictionIntervals(
     readonly sigmaIntra: number;
   }
 
+  const epiScale = Math.max(0.0, options.epistemicVarianceScale ?? 1.0);
+  const epistemicLogSds = (tier: EvidenceTier): readonly [number, number] => {
+    switch (tier) {
+      case 'tier_a_human_pk':
+        return [0.0, 0.0];
+      case 'tier_b_animal_or_ivpt':
+        return [0.12, 0.14];
+      case 'tier_c_indirect_literature':
+        return [0.22, 0.24];
+      case 'tier_d_mechanistic_prior':
+        return [0.36, 0.38];
+    }
+  };
+
   const bucketModels: BucketCholesky[] = activeBuckets.map((b) => {
     const prior = ROUTE_UNCERTAINTY_PRIORS[b];
     const calEst = options.calibration?.estimates[b];
+    const bTier = bucketWorstTier.get(b) ?? 'tier_a_human_pk';
+    const bOob = bucketAnyOob.get(b) ?? false;
+    const [epiAmpRaw, epiK1Raw] = epistemicLogSds(bTier);
+    const oobSd = bOob ? 0.12 : 0.0;
+    const eAmpSq = (epiScale * epiAmpRaw) * (epiScale * epiAmpRaw) + (epiScale * oobSd) * (epiScale * oobSd);
+    const eK1Sq = (epiScale * epiK1Raw) * (epiScale * epiK1Raw) + (epiScale * oobSd) * (epiScale * oobSd);
 
     if (!calEst || calEst.effectiveLabCount === 0) {
-      const s1 = prior.sigmaLogAmp;
-      const s2 = prior.sigmaLogK1;
+      const s1 = Math.sqrt(prior.sigmaLogAmp * prior.sigmaLogAmp + eAmpSq);
+      const s2 = Math.sqrt(prior.sigmaLogK1 * prior.sigmaLogK1 + eK1Sq);
       const rho = prior.rhoAmpK1;
       return {
         bucket: b,
@@ -2449,9 +2511,11 @@ export function computePredictionIntervals(
     }
 
     if (calEst.phaseIdentifiable) {
-      // Both amplitude and depot k1 were unlocked & fitted via multi-phase labs -> shrunk posterior on both!
-      const s1 = Math.max(0.08, calEst.logAmplitudeSd);
-      const s2 = Math.max(0.10, prior.sigmaLogK1 * 0.42);
+      // Multi-phase individual labs shrink structural epistemic variance to 0.35x SD (0.1225x variance)
+      const baseS1 = Math.max(0.08, calEst.logAmplitudeSd);
+      const baseS2 = Math.max(0.10, prior.sigmaLogK1 * 0.42);
+      const s1 = Math.sqrt(baseS1 * baseS1 + 0.1225 * eAmpSq);
+      const s2 = Math.sqrt(baseS2 * baseS2 + 0.1225 * eK1Sq);
       const rho = -0.25;
       return {
         bucket: b,
@@ -2465,13 +2529,9 @@ export function computePredictionIntervals(
       };
     }
 
-    // Single-phase / trough-calibrated regime:
-    // Amplitude at the observed trough is tightly constrained (s1 = logAmplitudeSd), while k1 remains at
-    // its full population prior SD! Because trough concentration C_trough ~ amp * k1^{s_trough} was pinned
-    // by the blood test, any faster k1 (+delta_alpha) must be offset by a compensating amplitude shift
-    // delta_beta_pinned = -s_trough * delta_alpha so the trough stays pinned while peak flares!
+    // Single-phase / trough-calibrated regime: trough pins amplitude while unobserved k1 retains epistemic variance
     const s1 = Math.max(0.08, calEst.logAmplitudeSd);
-    const s2 = prior.sigmaLogK1;
+    const s2 = Math.sqrt(prior.sigmaLogK1 * prior.sigmaLogK1 + eK1Sq);
     // Typical day-7 trough elasticity d(ln C_trough)/d(ln k1) for oil esters is negative (~ -0.85 to -1.15)
     const sTrough = (b === 'e2_injection_oil' || b === 'e2_injection_aqueous') ? -0.95 : -0.35;
     return {
@@ -2615,6 +2675,8 @@ export function computePredictionIntervals(
       method,
       sampleCount: sigmaCurves.length,
       isPosteriorCalibrated: isCalibrated,
+      governingEvidenceTier,
+      outOfValidatedBounds: anyE2OutOfBounds,
       points,
     };
   }
@@ -2686,6 +2748,8 @@ export function computePredictionIntervals(
     method,
     sampleCount: nSamples,
     isPosteriorCalibrated: isCalibrated,
+    governingEvidenceTier,
+    outOfValidatedBounds: anyE2OutOfBounds,
     points,
   };
 }

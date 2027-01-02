@@ -43,6 +43,7 @@ export interface EmpiricalClinicalEndpoint {
   readonly evalWindowHours: readonly [number, number];
   readonly sampleTimeHours?: number;
   readonly observedValue: number;
+  readonly observedCvPct?: number;
   readonly profile: PatientProfile;
   readonly events: readonly DoseEvent[];
   readonly notes?: string;
@@ -56,6 +57,7 @@ export interface EndpointEvaluationRecord {
   readonly analyte: ClinicalTargetAnalyte;
   readonly metric: ClinicalEndpointMetric;
   readonly observedValue: number;
+  readonly observedCvPct?: number;
   readonly predictedPointValue: number;
   readonly percentageErrorPct: number;
   readonly absPercentageErrorPct: number;
@@ -65,6 +67,10 @@ export interface EndpointEvaluationRecord {
   readonly pi90Bounds?: readonly [number, number];
   readonly coveredByPi50?: boolean;
   readonly coveredByPi90?: boolean;
+  readonly winkler50Log?: number;
+  readonly winkler90Log?: number;
+  readonly spanRatio90?: number;
+  readonly predictedGeometricCvPct?: number;
 }
 
 export interface ValidationStratumMetrics {
@@ -84,9 +90,69 @@ export interface EmpiricalValidationSummary {
   readonly withinTwoFoldPct: number;
   readonly picp50Pct: number;
   readonly picp90Pct: number;
+  readonly meanWinkler50Log: number;
+  readonly meanWinkler90Log: number;
+  readonly medianSpanRatio90: number;
+  readonly medianPredToObsCvRatio: number;
   readonly byRouteCategory: Readonly<Record<string, ValidationStratumMetrics>>;
   readonly byAssayPlatform: Readonly<Record<string, ValidationStratumMetrics>>;
   readonly records: readonly EndpointEvaluationRecord[];
+}
+
+export interface EpistemicSensitivityRow {
+  readonly epistemicScale: number;
+  readonly picp50Pct: number;
+  readonly picp90Pct: number;
+  readonly meanWinkler50Log: number;
+  readonly meanWinkler90Log: number;
+  readonly medianSpanRatio90: number;
+}
+
+export interface ClinicalTimeSeriesPoint {
+  readonly timeHours: number;
+  readonly observedMean: number;
+  readonly observedCvPct?: number;
+}
+
+export interface ClinicalTimeSeriesStudy {
+  readonly studyId: string;
+  readonly studyCitation: string;
+  readonly sampleSizeN: number;
+  readonly assayPlatform: AssayPlatform;
+  readonly evidenceTier: EvidenceTier;
+  readonly routeCategory: ValidationRouteCategory;
+  readonly analyte: ClinicalTargetAnalyte;
+  readonly profile: PatientProfile;
+  readonly events: readonly DoseEvent[];
+  readonly points: readonly ClinicalTimeSeriesPoint[];
+}
+
+export interface LeaveOneStudyOutFoldRecord {
+  readonly studyId: string;
+  readonly routeCategory: ValidationRouteCategory;
+  readonly analyte: ClinicalTargetAnalyte;
+  readonly pointCount: number;
+  readonly zeroShotMdpePct: number;
+  readonly zeroShotMdapePct: number;
+  readonly zeroShotLogRmse: number;
+  readonly withinTwoFoldPct: number;
+  readonly learnedCrossStudyLogOffset: number;
+  readonly losoTransferMdapePct: number;
+  readonly losoTransferLogRmse: number;
+  readonly meanWinkler90Log?: number;
+}
+
+export interface LeaveOneStudyOutSummary {
+  readonly studyCount: number;
+  readonly totalTimePoints: number;
+  readonly zeroShotMdpePct: number;
+  readonly zeroShotMdapePct: number;
+  readonly zeroShotLogRmse: number;
+  readonly zeroShotWithinTwoFoldPct: number;
+  readonly losoTransferMdapePct: number;
+  readonly losoTransferLogRmse: number;
+  readonly meanEstradiolWinkler90Log: number;
+  readonly folds: readonly LeaveOneStudyOutFoldRecord[];
 }
 
 export interface LongitudinalHoldoutCase {
@@ -105,6 +171,56 @@ export interface LongitudinalHoldoutSummary {
   readonly calibratedMdapePct: number;
   readonly relativeErrorReductionPct: number;
   readonly calibratedPicp90Pct: number;
+  readonly meanCalibratedWinkler90Log: number;
+}
+
+/**
+ * Standardized schema for ingesting de-identified real-world individual patient longitudinal blood-draw
+ * records to validate individual-level 50% / 90% empirical interval coverage (`PICP_50` ~ 50%, `PICP_90` ~ 90%)
+ * and leave-future-out calibration generalization.
+ */
+export interface IndividualLongitudinalCohortRecord {
+  readonly subjectId: string;
+  readonly profile: PatientProfile;
+  readonly events: readonly DoseEvent[];
+  readonly bloodDraws: readonly LabObservation[];
+  /** Number of initial chronological draws used for coordinate-MAP calibration (`0` = pure prior evaluation). */
+  readonly calibrationSplitCount?: number;
+}
+
+export interface IndividualCohortValidationSummary {
+  readonly subjectCount: number;
+  readonly evaluatedDrawCount: number;
+  readonly mdpePct: number;
+  readonly mdapePct: number;
+  readonly picp50Pct: number;
+  readonly picp90Pct: number;
+  readonly meanWinkler50Log: number;
+  readonly meanWinkler90Log: number;
+}
+
+/**
+ * Proper log-space Winkler Interval Score `S_alpha(L, U; y)` (Gneiting & Raftery 2007, JASA 102:359-378).
+ * Rewards sharp (narrow) intervals `ln(U / L)` while penalizing coverage misses by `(2 / alpha) * distance`.
+ * Lower values indicate better simultaneous interval sharpness and probabilistic calibration.
+ */
+export function computeLogWinklerScore(
+  lowerBound: number,
+  upperBound: number,
+  observed: number,
+  alpha: number,
+): number {
+  const a = Math.min(0.99, Math.max(0.01, alpha));
+  const l = Math.log(Math.max(1e-6, Math.min(lowerBound, upperBound)));
+  const u = Math.log(Math.max(1e-6, Math.max(lowerBound, upperBound)));
+  const y = Math.log(Math.max(1e-6, observed));
+  let score = u - l;
+  if (y < l) {
+    score += (2.0 / a) * (l - y);
+  } else if (y > u) {
+    score += (2.0 / a) * (y - u);
+  }
+  return score;
 }
 
 function readAnalyte(pt: TimePointState, analyte: ClinicalTargetAnalyte): number {
@@ -176,7 +292,6 @@ function evaluateMetricOnWindow<T extends { readonly timeHours: number }>(
     return Number.isFinite(m) ? Math.max(0, m) : 0;
   }
 
-  // Trapezoidal time-weighted average (Cavg)
   let auc = 0;
   for (let i = 1; i < win.length; i++) {
     const dt = win[i]!.timeHours - win[i - 1]!.timeHours;
@@ -185,7 +300,6 @@ function evaluateMetricOnWindow<T extends { readonly timeHours: number }>(
   const duration = Math.max(1e-9, win[win.length - 1]!.timeHours - win[0]!.timeHours);
   return auc / duration;
 }
-
 
 function medianSorted(sorted: readonly number[]): number {
   if (sorted.length === 0) return 0;
@@ -219,10 +333,12 @@ function computeStratumMetrics(recs: readonly EndpointEvaluationRecord[]): Valid
 /**
  * Evaluates out-of-sample / published clinical PK endpoints against uncalibrated prior simulation
  * and (for `estradiol_pg_ml`) 50% / 90% Quasi-Monte Carlo prediction intervals, returning standard
- * population-PK external validation metrics (`MdPE`, `MdAPE`, `LogRMSE`, 2-fold accuracy, `PICP_50`, `PICP_90`).
+ * population-PK accuracy (`MdPE`, `MdAPE`, `LogRMSE`, 2-fold rate) plus proper log-space **Winkler
+ * Interval Scores** (`S_0.50`, `S_0.10`), `P95/P05` span ratios, and predicted-vs-published `%CV` dispersion ratios.
  */
 export function evaluateEmpiricalClinicalValidation(
   endpoints: readonly EmpiricalClinicalEndpoint[],
+  options: { readonly epistemicVarianceScale?: number } = {},
 ): EmpiricalValidationSummary {
   const records: EndpointEvaluationRecord[] = [];
 
@@ -256,6 +372,10 @@ export function evaluateEmpiricalClinicalValidation(
     let pi90Bounds: readonly [number, number] | undefined;
     let coveredByPi50: boolean | undefined;
     let coveredByPi90: boolean | undefined;
+    let winkler50Log: number | undefined;
+    let winkler90Log: number | undefined;
+    let spanRatio90: number | undefined;
+    let predictedGeometricCvPct: number | undefined;
 
     if (ep.analyte === 'estradiol_pg_ml') {
       const pi = computePredictionIntervals(ep.events, ep.profile, {
@@ -263,18 +383,23 @@ export function evaluateEmpiricalClinicalValidation(
         endTimeHours: tEnd,
         method: 'quasi_monte_carlo',
         qmcSampleCount: 128,
+        epistemicVarianceScale: options.epistemicVarianceScale,
       });
       const evalQuantile = (getter: (q: EstradiolQuantilePoint) => number): number =>
         evaluateMetricOnWindow(pi.points, tStart, tEnd, ep.metric, ep.sampleTimeHours, getter);
 
-      const p05 = evalQuantile((q) => q.p05PgMl);
-      const p25 = evalQuantile((q) => q.p25PgMl);
-      const p75 = evalQuantile((q) => q.p75PgMl);
-      const p95 = evalQuantile((q) => q.p95PgMl);
+      const p05 = Math.max(1e-6, evalQuantile((q) => q.p05PgMl));
+      const p25 = Math.max(1e-6, evalQuantile((q) => q.p25PgMl));
+      const p75 = Math.max(p25, evalQuantile((q) => q.p75PgMl));
+      const p95 = Math.max(p05, evalQuantile((q) => q.p95PgMl));
       pi50Bounds = [p25, p75];
       pi90Bounds = [p05, p95];
       coveredByPi50 = obs >= p25 && obs <= p75;
       coveredByPi90 = obs >= p05 && obs <= p95;
+      winkler50Log = computeLogWinklerScore(p25, p75, obs, 0.50);
+      winkler90Log = computeLogWinklerScore(p05, p95, obs, 0.10);
+      spanRatio90 = p95 / p05;
+      predictedGeometricCvPct = evalQuantile((q) => q.geometricCvPct);
     }
 
     records.push({
@@ -285,6 +410,7 @@ export function evaluateEmpiricalClinicalValidation(
       analyte: ep.analyte,
       metric: ep.metric,
       observedValue: ep.observedValue,
+      observedCvPct: ep.observedCvPct,
       predictedPointValue: pred,
       percentageErrorPct: pe,
       absPercentageErrorPct: ape,
@@ -294,6 +420,10 @@ export function evaluateEmpiricalClinicalValidation(
       pi90Bounds,
       coveredByPi50,
       coveredByPi90,
+      winkler50Log,
+      winkler90Log,
+      spanRatio90,
+      predictedGeometricCvPct,
     });
   }
 
@@ -308,15 +438,29 @@ export function evaluateEmpiricalClinicalValidation(
       ? (100 * e2Recs.filter((r) => r.coveredByPi90).length) / e2Recs.length
       : 0;
 
+  const meanWinkler50Log =
+    e2Recs.length > 0
+      ? e2Recs.reduce((acc, r) => acc + (r.winkler50Log ?? 0), 0) / e2Recs.length
+      : 0;
+  const meanWinkler90Log =
+    e2Recs.length > 0
+      ? e2Recs.reduce((acc, r) => acc + (r.winkler90Log ?? 0), 0) / e2Recs.length
+      : 0;
+  const spanRatios = e2Recs
+    .map((r) => r.spanRatio90 ?? 1.0)
+    .sort((a, b) => a - b);
+  const cvRatios = e2Recs
+    .filter((r) => (r.observedCvPct ?? 0) > 0 && (r.predictedGeometricCvPct ?? 0) > 0)
+    .map((r) => r.predictedGeometricCvPct! / r.observedCvPct!)
+    .sort((a, b) => a - b);
+
   const byRoute: Record<string, ValidationStratumMetrics> = {};
   const byAssay: Record<string, ValidationStratumMetrics> = {};
 
-  const routeKeys = Array.from(new Set(records.map((r) => r.routeCategory)));
-  for (const rk of routeKeys) {
+  for (const rk of Array.from(new Set(records.map((r) => r.routeCategory)))) {
     byRoute[rk] = computeStratumMetrics(records.filter((r) => r.routeCategory === rk));
   }
-  const assayKeys = Array.from(new Set(records.map((r) => r.assayPlatform)));
-  for (const ak of assayKeys) {
+  for (const ak of Array.from(new Set(records.map((r) => r.assayPlatform)))) {
     byAssay[ak] = computeStratumMetrics(records.filter((r) => r.assayPlatform === ak));
   }
 
@@ -329,6 +473,10 @@ export function evaluateEmpiricalClinicalValidation(
     withinTwoFoldPct: overall.withinTwoFoldPct,
     picp50Pct,
     picp90Pct,
+    meanWinkler50Log,
+    meanWinkler90Log,
+    medianSpanRatio90: medianSorted(spanRatios),
+    medianPredToObsCvRatio: cvRatios.length > 0 ? medianSorted(cvRatios) : 1.0,
     byRouteCategory: byRoute,
     byAssayPlatform: byAssay,
     records,
@@ -336,15 +484,208 @@ export function evaluateEmpiricalClinicalValidation(
 }
 
 /**
+ * Sensitivity analysis table sweeping the 4-tier epistemic variance multiplier across `scales`
+ * (default `[0.0, 0.5, 1.0, 1.5, 2.0]`) to quantify interval sharpness vs coverage trade-offs.
+ */
+export function evaluateEpistemicSensitivitySweep(
+  endpoints: readonly EmpiricalClinicalEndpoint[],
+  scales: readonly number[] = [0.0, 0.5, 1.0, 1.5, 2.0],
+): readonly EpistemicSensitivityRow[] {
+  return scales.map((s) => {
+    const res = evaluateEmpiricalClinicalValidation(endpoints, { epistemicVarianceScale: s });
+    return {
+      epistemicScale: s,
+      picp50Pct: res.picp50Pct,
+      picp90Pct: res.picp90Pct,
+      meanWinkler50Log: res.meanWinkler50Log,
+      meanWinkler90Log: res.meanWinkler90Log,
+      medianSpanRatio90: res.medianSpanRatio90,
+    };
+  });
+}
+
+/**
+ * Multi-study full time-series Leave-One-Study-Out (`LOSO`) cross-validation:
+ * Evaluates zero-shot population-prior curve accuracy on every digitized `(timeHours, observedMean)`
+ * point of study `s`, and compares against out-of-study bias transfer learned strictly from the
+ * remaining `S - 1` peer studies sharing the same analyte (`j != s`).
+ */
+export function evaluateLeaveOneStudyOutValidation(
+  studies: readonly ClinicalTimeSeriesStudy[],
+): LeaveOneStudyOutSummary {
+  interface StudyCache {
+    readonly study: ClinicalTimeSeriesStudy;
+    readonly obs: readonly number[];
+    readonly preds: readonly number[];
+    readonly logObsOverPred: readonly number[];
+    readonly winkler90Scores: readonly number[];
+  }
+
+  const caches: StudyCache[] = studies.map((st) => {
+    const times = st.points.map((p) => p.timeHours);
+    const minT = Math.max(0, Math.min(...times) - 2.0);
+    const maxT = Math.max(...times) + 2.0;
+    const sim = simulateMultiDrugPK(st.events, st.profile, {
+      startTimeHours: minT,
+      endTimeHours: maxT,
+      maxGridSteps: 1600,
+    });
+
+    const pi =
+      st.analyte === 'estradiol_pg_ml'
+        ? computePredictionIntervals(st.events, st.profile, {
+            startTimeHours: minT,
+            endTimeHours: maxT,
+            method: 'quasi_monte_carlo',
+            qmcSampleCount: 128,
+          })
+        : undefined;
+
+    const obs: number[] = [];
+    const preds: number[] = [];
+    const logObsOverPred: number[] = [];
+    const winkler90Scores: number[] = [];
+
+    for (const pt of st.points) {
+      const o = Math.max(1e-6, pt.observedMean);
+      const p = Math.max(
+        1e-6,
+        interpolateSeriesAt(sim.timeline, pt.timeHours, (s) => readAnalyte(s, st.analyte)),
+      );
+      obs.push(o);
+      preds.push(p);
+      logObsOverPred.push(Math.log(o / p));
+
+      if (pi) {
+        const p05 = Math.max(1e-6, interpolateSeriesAt(pi.points, pt.timeHours, (q) => q.p05PgMl));
+        const p95 = Math.max(p05, interpolateSeriesAt(pi.points, pt.timeHours, (q) => q.p95PgMl));
+        winkler90Scores.push(computeLogWinklerScore(p05, p95, o, 0.10));
+      }
+    }
+
+    return { study: st, obs, preds, logObsOverPred, winkler90Scores };
+  });
+
+  const allZeroPes: number[] = [];
+  const allZeroApes: number[] = [];
+  const allLosoApes: number[] = [];
+  const allE2Winkler90: number[] = [];
+  let sumZeroLogSq = 0.0;
+  let sumLosoLogSq = 0.0;
+  let zeroTwoFoldHits = 0;
+  let totalPoints = 0;
+
+  const folds: LeaveOneStudyOutFoldRecord[] = caches.map((target, idx) => {
+    // Fit cross-study median log bias strictly on peer studies j != idx with matching analyte
+    const peerResiduals: number[] = [];
+    for (let j = 0; j < caches.length; j++) {
+      if (j === idx) continue;
+      if (caches[j]!.study.analyte === target.study.analyte) {
+        peerResiduals.push(...caches[j]!.logObsOverPred);
+      }
+    }
+    peerResiduals.sort((a, b) => a - b);
+    // Shrinkage factor 0.5 prevents small-K peer variance amplification
+    const learnedOffset = peerResiduals.length > 0 ? 0.5 * medianSorted(peerResiduals) : 0.0;
+    const scaleMult = Math.exp(learnedOffset);
+
+    const foldZeroPes: number[] = [];
+    const foldZeroApes: number[] = [];
+    const foldLosoApes: number[] = [];
+    let foldZeroSq = 0.0;
+    let foldLosoSq = 0.0;
+    let foldHits = 0;
+
+    for (let k = 0; k < target.obs.length; k++) {
+      const o = target.obs[k]!;
+      const pZero = target.preds[k]!;
+      const pLoso = pZero * scaleMult;
+
+      const peZero = ((pZero - o) / o) * 100.0;
+      const apeZero = Math.abs(peZero);
+      const logZero = Math.log(pZero / o);
+      const ratioZero = pZero / o;
+
+      const apeLoso = (Math.abs(pLoso - o) / o) * 100.0;
+      const logLoso = Math.log(pLoso / o);
+
+      foldZeroPes.push(peZero);
+      foldZeroApes.push(apeZero);
+      foldLosoApes.push(apeLoso);
+      foldZeroSq += logZero * logZero;
+      foldLosoSq += logLoso * logLoso;
+      if (ratioZero >= 0.5 && ratioZero <= 2.0) {
+        foldHits += 1;
+        zeroTwoFoldHits += 1;
+      }
+
+      allZeroPes.push(peZero);
+      allZeroApes.push(apeZero);
+      allLosoApes.push(apeLoso);
+      sumZeroLogSq += logZero * logZero;
+      sumLosoLogSq += logLoso * logLoso;
+      totalPoints += 1;
+    }
+
+    allE2Winkler90.push(...target.winkler90Scores);
+
+    foldZeroPes.sort((a, b) => a - b);
+    foldZeroApes.sort((a, b) => a - b);
+    foldLosoApes.sort((a, b) => a - b);
+    const nPts = Math.max(1, target.obs.length);
+
+    return {
+      studyId: target.study.studyId,
+      routeCategory: target.study.routeCategory,
+      analyte: target.study.analyte,
+      pointCount: target.obs.length,
+      zeroShotMdpePct: medianSorted(foldZeroPes),
+      zeroShotMdapePct: medianSorted(foldZeroApes),
+      zeroShotLogRmse: Math.sqrt(foldZeroSq / nPts),
+      withinTwoFoldPct: (100.0 * foldHits) / nPts,
+      learnedCrossStudyLogOffset: learnedOffset,
+      losoTransferMdapePct: medianSorted(foldLosoApes),
+      losoTransferLogRmse: Math.sqrt(foldLosoSq / nPts),
+      meanWinkler90Log:
+        target.winkler90Scores.length > 0
+          ? target.winkler90Scores.reduce((a, b) => a + b, 0) / target.winkler90Scores.length
+          : undefined,
+    };
+  });
+
+  allZeroPes.sort((a, b) => a - b);
+  allZeroApes.sort((a, b) => a - b);
+  allLosoApes.sort((a, b) => a - b);
+  const denom = Math.max(1, totalPoints);
+
+  return {
+    studyCount: studies.length,
+    totalTimePoints: totalPoints,
+    zeroShotMdpePct: medianSorted(allZeroPes),
+    zeroShotMdapePct: medianSorted(allZeroApes),
+    zeroShotLogRmse: Math.sqrt(sumZeroLogSq / denom),
+    zeroShotWithinTwoFoldPct: (100.0 * zeroTwoFoldHits) / denom,
+    losoTransferMdapePct: medianSorted(allLosoApes),
+    losoTransferLogRmse: Math.sqrt(sumLosoLogSq / denom),
+    meanEstradiolWinkler90Log:
+      allE2Winkler90.length > 0
+        ? allE2Winkler90.reduce((a, b) => a + b, 0) / allE2Winkler90.length
+        : 0.0,
+    folds,
+  };
+}
+
+/**
  * Leave-future-out longitudinal calibration benchmark: calibrates on early historical draws
- * (`calibrationLabs`) and evaluates predictive error & 90% interval coverage on strictly held-out
- * future draws (`holdoutLabs`).
+ * (`calibrationLabs`) and evaluates predictive error, 90% interval coverage, and Winkler sharpness
+ * on strictly held-out future draws (`holdoutLabs`).
  */
 export function evaluateLongitudinalLeaveFutureOutValidation(
   cases: readonly LongitudinalHoldoutCase[],
 ): LongitudinalHoldoutSummary {
   const uncalApes: number[] = [];
   const calApes: number[] = [];
+  const winklers: number[] = [];
   let covered90 = 0;
   let totalHoldouts = 0;
 
@@ -385,11 +726,12 @@ export function evaluateLongitudinalLeaveFutureOutValidation(
         hLab.timeHours,
         (p) => p.estradiolPgMl,
       );
-      const p05 = interpolateSeriesAt(calPi.points, hLab.timeHours, (q) => q.p05PgMl);
-      const p95 = interpolateSeriesAt(calPi.points, hLab.timeHours, (q) => q.p95PgMl);
+      const p05 = Math.max(1e-6, interpolateSeriesAt(calPi.points, hLab.timeHours, (q) => q.p05PgMl));
+      const p95 = Math.max(p05, interpolateSeriesAt(calPi.points, hLab.timeHours, (q) => q.p95PgMl));
 
       uncalApes.push((Math.abs(predUncal - obs) / obs) * 100.0);
       calApes.push((Math.abs(predCal - obs) / obs) * 100.0);
+      winklers.push(computeLogWinklerScore(p05, p95, obs, 0.10));
       if (obs >= p05 && obs <= p95) covered90 += 1;
       totalHoldouts += 1;
     }
@@ -408,5 +750,87 @@ export function evaluateLongitudinalLeaveFutureOutValidation(
     relativeErrorReductionPct:
       uncalMdape > 1e-9 ? ((uncalMdape - calMdape) / uncalMdape) * 100.0 : 0,
     calibratedPicp90Pct: totalHoldouts > 0 ? (100.0 * covered90) / totalHoldouts : 0,
+    meanCalibratedWinkler90Log:
+      winklers.length > 0 ? winklers.reduce((a, b) => a + b, 0) / winklers.length : 0,
+  };
+}
+
+/**
+ * Evaluates de-identified individual longitudinal patient cohorts to verify true individual-level
+ * 50% / 90% empirical interval calibration (`PICP_50`, `PICP_90`) and Winkler sharpness (`S_0.50`, `S_0.10`).
+ */
+export function evaluateIndividualCohortValidation(
+  subjects: readonly IndividualLongitudinalCohortRecord[],
+): IndividualCohortValidationSummary {
+  const pes: number[] = [];
+  const apes: number[] = [];
+  const w50s: number[] = [];
+  const w90s: number[] = [];
+  let hit50 = 0;
+  let hit90 = 0;
+  let total = 0;
+
+  for (const subj of subjects) {
+    if (subj.bloodDraws.length === 0) continue;
+    const sortedDraws = [...subj.bloodDraws].sort((a, b) => a.timeHours - b.timeHours);
+    const split = Math.max(0, Math.min(sortedDraws.length, subj.calibrationSplitCount ?? 0));
+    const calDraws = sortedDraws.slice(0, split);
+    const evalDraws = sortedDraws.slice(split);
+    if (evalDraws.length === 0) continue;
+
+    const cal =
+      calDraws.length > 0 ? calibratePersonalPK(subj.events, calDraws, subj.profile) : undefined;
+    const minH = Math.min(...evalDraws.map((d) => d.timeHours)) - 2.0;
+    const maxH = Math.max(...evalDraws.map((d) => d.timeHours)) + 2.0;
+
+    const sim = simulateMultiDrugPK(subj.events, subj.profile, {
+      startTimeHours: minH,
+      endTimeHours: maxH,
+      maxGridSteps: 800,
+      calibration: cal,
+    });
+    const pi = computePredictionIntervals(subj.events, subj.profile, {
+      startTimeHours: minH,
+      endTimeHours: maxH,
+      method: 'quasi_monte_carlo',
+      qmcSampleCount: 128,
+      calibration: cal,
+    });
+
+    for (const d of evalDraws) {
+      const obs = Math.max(1e-6, d.measuredValue);
+      const pred = Math.max(
+        1e-6,
+        interpolateSeriesAt(sim.timeline, d.timeHours, (p) => p.estradiolPgMl),
+      );
+      const p05 = Math.max(1e-6, interpolateSeriesAt(pi.points, d.timeHours, (q) => q.p05PgMl));
+      const p25 = Math.max(1e-6, interpolateSeriesAt(pi.points, d.timeHours, (q) => q.p25PgMl));
+      const p75 = Math.max(p25, interpolateSeriesAt(pi.points, d.timeHours, (q) => q.p75PgMl));
+      const p95 = Math.max(p05, interpolateSeriesAt(pi.points, d.timeHours, (q) => q.p95PgMl));
+
+      const pe = ((pred - obs) / obs) * 100.0;
+      pes.push(pe);
+      apes.push(Math.abs(pe));
+      if (obs >= p25 && obs <= p75) hit50 += 1;
+      if (obs >= p05 && obs <= p95) hit90 += 1;
+      w50s.push(computeLogWinklerScore(p25, p75, obs, 0.50));
+      w90s.push(computeLogWinklerScore(p05, p95, obs, 0.10));
+      total += 1;
+    }
+  }
+
+  pes.sort((a, b) => a - b);
+  apes.sort((a, b) => a - b);
+  const denom = Math.max(1, total);
+
+  return {
+    subjectCount: subjects.length,
+    evaluatedDrawCount: total,
+    mdpePct: medianSorted(pes),
+    mdapePct: medianSorted(apes),
+    picp50Pct: total > 0 ? (100.0 * hit50) / denom : 0,
+    picp90Pct: total > 0 ? (100.0 * hit90) / denom : 0,
+    meanWinkler50Log: w50s.length > 0 ? w50s.reduce((a, b) => a + b, 0) / denom : 0,
+    meanWinkler90Log: w90s.length > 0 ? w90s.reduce((a, b) => a + b, 0) / denom : 0,
   };
 }

@@ -972,6 +972,7 @@ pub unsafe extern "C" fn openhrt_compute_prediction_intervals(
             calibration: None,
             target_window_pg_ml: [100.0, 200.0],
             supraphysiologic_threshold_pg_ml: 300.0,
+            epistemic_variance_scale: None,
         };
         let summary = compute_prediction_intervals(&events, &rust_profile, &opts);
         let mut out: Vec<OpenHrtQuantilePointC> = summary

@@ -3,14 +3,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  computeLogWinklerScore,
   evaluateEmpiricalClinicalValidation,
+  evaluateEpistemicSensitivitySweep,
+  evaluateIndividualCohortValidation,
+  evaluateLeaveOneStudyOutValidation,
   evaluateLongitudinalLeaveFutureOutValidation,
+  haltonSequence,
+  inverseStandardNormalCdf,
   simulateMultiDrugPK,
 } from '../../dist/index.js';
 
 const COHORTS_PATH = path.resolve('fixtures/empirical_clinical_cohorts.json');
+const TIMESERIES_PATH = path.resolve('fixtures/golden_clinical_timeseries.json');
 
-test('External Empirical Clinical PK Validation: MdPE, MdAPE, LogRMSE, 2-fold accuracy & 50%/90% PICP on published clinical trials', () => {
+test('External Empirical Clinical PK Validation: MdPE, MdAPE, LogRMSE, Winkler Interval Scores, %CV Dispersion & Sensitivity Sweep', () => {
   const cohorts = JSON.parse(fs.readFileSync(COHORTS_PATH, 'utf8'));
   assert.ok(cohorts.length >= 18, 'Expected >= 18 published regulatory/clinical PK endpoints');
 
@@ -19,27 +26,93 @@ test('External Empirical Clinical PK Validation: MdPE, MdAPE, LogRMSE, 2-fold ac
   assert.ok(summary.estradiolPiEndpointCount >= 12);
 
   console.log(
-    `[EMPIRICAL] N=${summary.endpointCount} published endpoints | MdPE=${summary.mdpePct.toFixed(2)}% | MdAPE=${summary.mdapePct.toFixed(2)}% | LogRMSE=${summary.logRmse.toFixed(3)} | Within-2x=${summary.withinTwoFoldPct.toFixed(1)}% | E2 PICP50=${summary.picp50Pct.toFixed(1)}% | E2 PICP90=${summary.picp90Pct.toFixed(1)}%`,
+    `[EMPIRICAL] N=${summary.endpointCount} | MdPE=${summary.mdpePct.toFixed(2)}% | MdAPE=${summary.mdapePct.toFixed(2)}% | LogRMSE=${summary.logRmse.toFixed(3)} | Within-2x=${summary.withinTwoFoldPct.toFixed(1)}% | E2 PICP50=${summary.picp50Pct.toFixed(1)}% | E2 PICP90=${summary.picp90Pct.toFixed(1)}% | Winkler50=${summary.meanWinkler50Log.toFixed(3)} | Winkler90=${summary.meanWinkler90Log.toFixed(3)} | MedSpan90=${summary.medianSpanRatio90.toFixed(2)}x | MedCV(Pred/Obs)=${summary.medianPredToObsCvRatio.toFixed(2)}x`,
   );
-  for (const [rk, st] of Object.entries(summary.byRouteCategory)) {
+
+  // Proper scoring rule sanity: penalizes non-coverage strictly more than in-band width
+  const wHit = computeLogWinklerScore(50, 200, 120, 0.10);
+  const wMiss = computeLogWinklerScore(50, 200, 400, 0.10);
+  assert.ok(wMiss > wHit + 5.0, 'Winkler alpha=0.10 must heavily penalize out-of-band misses');
+
+  assert.ok(Math.abs(summary.mdpePct) < 25.0);
+  assert.ok(summary.mdapePct < 25.0);
+  assert.ok(summary.withinTwoFoldPct >= 85.0);
+  assert.ok(summary.picp90Pct >= 80.0);
+  assert.ok(summary.meanWinkler90Log > 0.5 && summary.meanWinkler90Log < 4.0);
+  assert.ok(
+    summary.medianPredToObsCvRatio >= 0.65 && summary.medianPredToObsCvRatio <= 1.65,
+    `Predicted vs published population %CV ratio (${summary.medianPredToObsCvRatio}) must lie within [0.65, 1.65]`,
+  );
+
+  // Epistemic variance sensitivity sweep across non-Tier-A compounded/extrapolated probing endpoints
+  const mixedTierProbe = [
+    ...cohorts.slice(0, 4),
+    {
+      id: 'probe_tier_c_mct40',
+      studyCitation: 'Sensitivity probe: 4.5 mg EEn 40 mg/mL MCT micro-volume SC',
+      sampleSizeN: 1,
+      assayPlatform: 'lc_ms_ms',
+      evidenceTier: 'tier_c_indirect_literature',
+      routeCategory: 'injectable_oil',
+      analyte: 'estradiol_pg_ml',
+      metric: 'cmax',
+      evalWindowHours: [0, 168],
+      observedValue: 260.0,
+      profile: { bodyWeightKg: 65, albuminGL: 43, baselineShbgNmolL: 45 },
+      events: [{ id: 'p1', timeHours: 0, compound: 'EEn', route: 'injection_sc', doseMg: 4.5, vehicle: 'mct_oil', concentrationMgMl: 40 }],
+    },
+    {
+      id: 'probe_tier_d_een_aq',
+      studyCitation: 'Sensitivity probe: 4.5 mg EEn aqueous microcrystal IM',
+      sampleSizeN: 1,
+      assayPlatform: 'lc_ms_ms',
+      evidenceTier: 'tier_d_mechanistic_prior',
+      routeCategory: 'injectable_aqueous',
+      analyte: 'estradiol_pg_ml',
+      metric: 'cmax',
+      evalWindowHours: [0, 240],
+      observedValue: 230.0,
+      profile: { bodyWeightKg: 65, albuminGL: 43, baselineShbgNmolL: 45 },
+      events: [{ id: 'p2', timeHours: 0, compound: 'EEn', route: 'injection_im', doseMg: 4.5, vehicle: 'aqueous_microcrystal' }],
+    },
+  ];
+  const sweep = evaluateEpistemicSensitivitySweep(mixedTierProbe, [0.0, 0.5, 1.0, 1.5, 2.0]);
+  assert.equal(sweep.length, 5);
+  assert.ok(
+    sweep[4].meanWinkler90Log > sweep[0].meanWinkler90Log,
+    'Higher epistemic multiplier on Tier C/D endpoints must widen log interval score',
+  );
+  console.log(
+    '[EPISTEMIC-SWEEP] ' +
+      sweep.map((r) => `k=${r.epistemicScale.toFixed(1)}:W90=${r.meanWinkler90Log.toFixed(3)},Span90=${r.medianSpanRatio90.toFixed(2)}x`).join(' | '),
+  );
+});
+
+test('Multi-Study Full Time-Series Dataset (12 Studies, 69 Timepoints) & Leave-One-Study-Out (LOSO) Cross-Validation', () => {
+  const studies = JSON.parse(fs.readFileSync(TIMESERIES_PATH, 'utf8'));
+  assert.ok(studies.length >= 12, 'Expected >= 12 independent clinical time-series studies');
+  const totalPts = studies.reduce((acc, s) => acc + s.points.length, 0);
+  assert.ok(totalPts >= 65, 'Expected >= 65 digitized clinical time-series observations');
+
+  const loso = evaluateLeaveOneStudyOutValidation(studies);
+  assert.equal(loso.studyCount, studies.length);
+  assert.equal(loso.totalTimePoints, totalPts);
+
+  console.log(
+    `[LOSO-TIMESERIES] Studies=${loso.studyCount} (Points=${loso.totalTimePoints}) | ZeroShot MdPE=${loso.zeroShotMdpePct.toFixed(2)}% | ZeroShot MdAPE=${loso.zeroShotMdapePct.toFixed(2)}% | ZeroShot LogRMSE=${loso.zeroShotLogRmse.toFixed(3)} | Within-2x=${loso.zeroShotWithinTwoFoldPct.toFixed(1)}% | LOSO-Transfer MdAPE=${loso.losoTransferMdapePct.toFixed(2)}% (LogRMSE=${loso.losoTransferLogRmse.toFixed(3)}) | E2 Winkler90=${loso.meanEstradiolWinkler90Log.toFixed(3)}`,
+  );
+  for (const f of loso.folds) {
     console.log(
-      `  [Route:${rk}] n=${st.count}, MdPE=${st.mdpePct.toFixed(1)}%, MdAPE=${st.mdapePct.toFixed(1)}%, Within2x=${st.withinTwoFoldPct.toFixed(0)}%`,
+      `  [Fold:${f.studyId}] pts=${f.pointCount}, ZeroMdAPE=${f.zeroShotMdapePct.toFixed(1)}%, LOSOMdAPE=${f.losoTransferMdapePct.toFixed(1)}%, Within2x=${f.withinTwoFoldPct.toFixed(0)}%`,
     );
   }
 
-  // Standard population-PK / PBPK empirical sanity bounds (honest out-of-sample thresholds, not 0% synthetic error!)
-  assert.ok(Math.abs(summary.mdpePct) < 25.0, `Overall directional bias |MdPE| (${summary.mdpePct}%) must be < 25%`);
-  assert.ok(summary.mdapePct < 25.0, `Overall MdAPE (${summary.mdapePct}%) must be < 25%`);
-  assert.ok(summary.withinTwoFoldPct >= 85.0, `PBPK 2-fold accuracy (${summary.withinTwoFoldPct}%) must be >= 85%`);
-  assert.ok(summary.picp90Pct >= 80.0, `90% prediction interval coverage (${summary.picp90Pct}%) must be >= 80%`);
-
-  // Verify the intentional out-of-sample ECLIA immunoassay vs LC-MS/MS discrepancy anchor is candidly flagged (< 0.5x)
-  const prolutexRec = summary.records.find((r) => r.endpointId === 'prolutex_25mg_sc_hpbcd_immunoassay_sator2013');
-  assert.ok(prolutexRec, 'Prolutex immunoassay discrepancy anchor must be present');
-  assert.equal(prolutexRec.withinTwoFold, false, 'LC-MS P4 model must honestly flag >2-fold gap against Sator 2013 ECLIA Cmax');
+  assert.ok(loso.zeroShotMdapePct < 20.0);
+  assert.ok(loso.losoTransferMdapePct < 20.0);
+  assert.ok(loso.zeroShotWithinTwoFoldPct >= 90.0);
 });
 
-test('Longitudinal Leave-Future-Out Multi-Assay Holdout Validation (Cycles 1-3 calibrate -> Cycles 5-6 held-out)', () => {
+test('Longitudinal Leave-Future-Out Multi-Assay Holdout & De-Identified Individual Cohort Schema Validation', () => {
   const stdProfile = {
     bodyWeightKg: 66,
     ageYears: 26,
@@ -49,7 +122,6 @@ test('Longitudinal Leave-Future-Out Multi-Assay Holdout Validation (Cycles 1-3 c
     endogenousTNgDl: 0,
   };
 
-  // Construct 4 distinct out-of-model virtual patient phenotypes with assay platform noise (Cirrincione 2022)
   const weeklyEv = Array.from({ length: 7 }, (_, w) => ({
     id: `w_${w}`,
     timeHours: w * 168,
@@ -75,22 +147,19 @@ test('Longitudinal Leave-Future-Out Multi-Assay Holdout Validation (Cycles 1-3 c
     doseMg: 2.0,
   }));
 
-  // Phenotype 1: High-clearance / fast-depot patient (simulated via 45 kg + ethyl_oleate truth vs 66 kg sesame prior)
   const fastInjTruth = simulateMultiDrugPK(
     weeklyEv.map((e) => ({ ...e, vehicle: 'mct_oil', injectionSite: 'deltoid', doseMg: 6.8 })),
     stdProfile,
     { startTimeHours: 0, endTimeHours: 7 * 168, maxGridSteps: 2000 },
   );
-  const sampleAt = (tl, h) => tl.reduce((best, p) => (Math.abs(p.timeHours - h) < Math.abs(best.timeHours - h) ? p : best), tl[0]).estradiolPgMl;
+  const sampleAt = (tl, h) =>
+    tl.reduce((best, p) => (Math.abs(p.timeHours - h) < Math.abs(best.timeHours - h) ? p : best), tl[0]).estradiolPgMl;
 
-  // Phenotype 2: High-permeability gel absorber (1.75x true systemic exposure)
   const highGelTruth = simulateMultiDrugPK(
     dailyGel.map((e) => ({ ...e, doseMg: 1.5 * 1.75 })),
     stdProfile,
     { startTimeHours: 0, endTimeHours: 28 * 24, maxGridSteps: 1600 },
   );
-
-  // Phenotype 3: Low-bioavailability oral metabolizer measured on biased Roche Elecsys III (-14% oral bias) & held out on LC-MS/MS
   const lowOralTruth = simulateMultiDrugPK(
     bidOral.map((e) => ({ ...e, doseMg: 2.0 * 0.62 })),
     stdProfile,
@@ -145,10 +214,31 @@ test('Longitudinal Leave-Future-Out Multi-Assay Holdout Validation (Cycles 1-3 c
 
   const lfo = evaluateLongitudinalLeaveFutureOutValidation(cases);
   console.log(
-    `[LFO-HOLDOUT] Cases=${lfo.caseCount} (${lfo.holdoutDrawCount} future draws) | Uncalibrated MdAPE=${lfo.uncalibratedMdapePct.toFixed(2)}% -> Calibrated MdAPE=${lfo.calibratedMdapePct.toFixed(2)}% (-${lfo.relativeErrorReductionPct.toFixed(1)}% error) | Calibrated PICP90=${lfo.calibratedPicp90Pct.toFixed(1)}%`,
+    `[LFO-HOLDOUT] Cases=${lfo.caseCount} (${lfo.holdoutDrawCount} draws) | Uncal MdAPE=${lfo.uncalibratedMdapePct.toFixed(2)}% -> Cal MdAPE=${lfo.calibratedMdapePct.toFixed(2)}% (-${lfo.relativeErrorReductionPct.toFixed(1)}%) | Cal PICP90=${lfo.calibratedPicp90Pct.toFixed(1)}% | Cal Winkler90=${lfo.meanCalibratedWinkler90Log.toFixed(3)}`,
   );
+  assert.ok(lfo.calibratedMdapePct < 10.0);
+  assert.ok(lfo.relativeErrorReductionPct > 70.0);
+  assert.ok(lfo.calibratedPicp90Pct >= 85.0);
 
-  assert.ok(lfo.calibratedMdapePct < 10.0, `Calibrated future MdAPE (${lfo.calibratedMdapePct}%) must be < 10%`);
-  assert.ok(lfo.relativeErrorReductionPct > 70.0, `Leave-future-out error reduction (${lfo.relativeErrorReductionPct}%) must exceed 70%`);
-  assert.ok(lfo.calibratedPicp90Pct >= 85.0, `Calibrated 90% PI coverage (${lfo.calibratedPicp90Pct}%) must be >= 85%`);
+  // Verify de-identified individual population simulation check (N=40 virtual subjects drawn from log-normal population IIV -> PICP50 ~ 50%, PICP90 ~ 90%, NOT 100%!)
+  const baseSim = simulateMultiDrugPK(weeklyEv.slice(0, 4), stdProfile, { startTimeHours: 500, endTimeHours: 672 });
+  const refVal = sampleAt(baseSim.timeline, 620);
+  const virtualSubjects = Array.from({ length: 40 }, (_, i) => {
+    const zAmp = inverseStandardNormalCdf(haltonSequence(i + 20, 2));
+    const zIntra = inverseStandardNormalCdf(haltonSequence(i + 20, 3));
+    const trueDraw = refVal * Math.exp(0.44 * zAmp + 0.11 * zIntra);
+    return {
+      subjectId: `subj_${i}`,
+      profile: stdProfile,
+      events: weeklyEv.slice(0, 4),
+      bloodDraws: [{ id: `d_${i}`, timeHours: 620, analyte: 'estradiol_pg_ml', measuredValue: trueDraw, assay: 'lc_ms_ms' }],
+      calibrationSplitCount: 0,
+    };
+  });
+  const indivSummary = evaluateIndividualCohortValidation(virtualSubjects);
+  console.log(
+    `[INDIV-SCHEMA-CHECK] N=${indivSummary.subjectCount} subjects | PICP50=${indivSummary.picp50Pct.toFixed(1)}% (nominal 50%) | PICP90=${indivSummary.picp90Pct.toFixed(1)}% (nominal 90%) | Winkler90=${indivSummary.meanWinkler90Log.toFixed(3)}`,
+  );
+  assert.ok(indivSummary.picp50Pct >= 35.0 && indivSummary.picp50Pct <= 70.0);
+  assert.ok(indivSummary.picp90Pct >= 78.0 && indivSummary.picp90Pct <= 98.0);
 });

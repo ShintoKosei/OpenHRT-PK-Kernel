@@ -8,12 +8,30 @@
     "routeCategory": "injectable_oil",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 240],
+    "evalWindowHours": [
+      0,
+      240
+    ],
     "observedValue": 295.0,
-    "profile": { "bodyWeightKg": 70, "ageYears": 28, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 0 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
     "events": [
-      { "id": "ev1", "timeHours": 0, "compound": "EV", "route": "injection_im", "doseMg": 5.0, "vehicle": "sesame_oil" }
-    ]
+      {
+        "id": "ev1",
+        "timeHours": 0,
+        "compound": "EV",
+        "route": "injection_im",
+        "doseMg": 5.0,
+        "vehicle": "sesame_oil"
+      }
+    ],
+    "observedCvPct": 52.0
   },
   {
     "id": "ec_5mg_im_cyclofem_cmax_sierra2011",
@@ -24,12 +42,30 @@
     "routeCategory": "injectable_aqueous",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 336],
+    "evalWindowHours": [
+      0,
+      336
+    ],
     "observedValue": 241.0,
-    "profile": { "bodyWeightKg": 70, "ageYears": 27, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 0 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 27,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
     "events": [
-      { "id": "ec_aq1", "timeHours": 0, "compound": "EC", "route": "injection_im", "doseMg": 5.0, "vehicle": "aqueous_microcrystal" }
-    ]
+      {
+        "id": "ec_aq1",
+        "timeHours": 0,
+        "compound": "EC",
+        "route": "injection_im",
+        "doseMg": 5.0,
+        "vehicle": "aqueous_microcrystal"
+      }
+    ],
+    "observedCvPct": 42.0
   },
   {
     "id": "ec_5mg_im_cyclofem_day7_sierra2011",
@@ -40,13 +76,31 @@
     "routeCategory": "injectable_aqueous",
     "analyte": "estradiol_pg_ml",
     "metric": "conc_at_time",
-    "evalWindowHours": [144, 192],
+    "evalWindowHours": [
+      144,
+      192
+    ],
     "sampleTimeHours": 168.0,
     "observedValue": 110.0,
-    "profile": { "bodyWeightKg": 70, "ageYears": 27, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 0 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 27,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
     "events": [
-      { "id": "ec_aq2", "timeHours": 0, "compound": "EC", "route": "injection_im", "doseMg": 5.0, "vehicle": "aqueous_microcrystal" }
-    ]
+      {
+        "id": "ec_aq2",
+        "timeHours": 0,
+        "compound": "EC",
+        "route": "injection_im",
+        "doseMg": 5.0,
+        "vehicle": "aqueous_microcrystal"
+      }
+    ],
+    "observedCvPct": 46.0
   },
   {
     "id": "ec_5mg_im_cottonseed_cmax_depo",
@@ -57,12 +111,30 @@
     "routeCategory": "injectable_oil",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 360],
+    "evalWindowHours": [
+      0,
+      360
+    ],
     "observedValue": 152.0,
-    "profile": { "bodyWeightKg": 70, "ageYears": 29, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 0 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 29,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
     "events": [
-      { "id": "ec_oil1", "timeHours": 0, "compound": "EC", "route": "injection_im", "doseMg": 5.0, "vehicle": "cottonseed_oil" }
-    ]
+      {
+        "id": "ec_oil1",
+        "timeHours": 0,
+        "compound": "EC",
+        "route": "injection_im",
+        "doseMg": 5.0,
+        "vehicle": "cottonseed_oil"
+      }
+    ],
+    "observedCvPct": 48.0
   },
   {
     "id": "divigel_025mg_d14_cmax_nda022038",
@@ -73,25 +145,162 @@
     "routeCategory": "transdermal_gel",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [312, 336],
+    "evalWindowHours": [
+      312,
+      336
+    ],
     "observedValue": 14.7,
-    "profile": { "bodyWeightKg": 65, "ageYears": 54, "albuminGL": 43, "baselineShbgNmolL": 48, "endogenousE2PgMl": 4.0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 65,
+      "ageYears": 54,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 4.0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "dv025_0", "timeHours": 0, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_1", "timeHours": 24, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_2", "timeHours": 48, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_3", "timeHours": 72, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_4", "timeHours": 96, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_5", "timeHours": 120, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_6", "timeHours": 144, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_7", "timeHours": 168, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_8", "timeHours": 192, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_9", "timeHours": 216, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_10", "timeHours": 240, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_11", "timeHours": 264, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_12", "timeHours": 288, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv025_13", "timeHours": 312, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.25, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 }
-    ]
+      {
+        "id": "dv025_0",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_1",
+        "timeHours": 24,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_2",
+        "timeHours": 48,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_3",
+        "timeHours": 72,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_4",
+        "timeHours": 96,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_5",
+        "timeHours": 120,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_6",
+        "timeHours": 144,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_7",
+        "timeHours": 168,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_8",
+        "timeHours": 192,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_9",
+        "timeHours": 216,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_10",
+        "timeHours": 240,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_11",
+        "timeHours": 264,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_12",
+        "timeHours": 288,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv025_13",
+        "timeHours": 312,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.25,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      }
+    ],
+    "observedCvPct": 84.0
   },
   {
     "id": "divigel_050mg_d14_cavg_nda022038",
@@ -102,25 +311,162 @@
     "routeCategory": "transdermal_gel",
     "analyte": "estradiol_pg_ml",
     "metric": "cavg",
-    "evalWindowHours": [312, 336],
+    "evalWindowHours": [
+      312,
+      336
+    ],
     "observedValue": 21.0,
-    "profile": { "bodyWeightKg": 65, "ageYears": 54, "albuminGL": 43, "baselineShbgNmolL": 48, "endogenousE2PgMl": 4.0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 65,
+      "ageYears": 54,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 4.0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "dv050_0", "timeHours": 0, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_1", "timeHours": 24, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_2", "timeHours": 48, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_3", "timeHours": 72, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_4", "timeHours": 96, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_5", "timeHours": 120, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_6", "timeHours": 144, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_7", "timeHours": 168, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_8", "timeHours": 192, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_9", "timeHours": 216, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_10", "timeHours": 240, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_11", "timeHours": 264, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_12", "timeHours": 288, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv050_13", "timeHours": 312, "compound": "E2", "route": "transdermal_gel", "doseMg": 0.5, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 }
-    ]
+      {
+        "id": "dv050_0",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_1",
+        "timeHours": 24,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_2",
+        "timeHours": 48,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_3",
+        "timeHours": 72,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_4",
+        "timeHours": 96,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_5",
+        "timeHours": 120,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_6",
+        "timeHours": 144,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_7",
+        "timeHours": 168,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_8",
+        "timeHours": 192,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_9",
+        "timeHours": 216,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_10",
+        "timeHours": 240,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_11",
+        "timeHours": 264,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_12",
+        "timeHours": 288,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv050_13",
+        "timeHours": 312,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 0.5,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      }
+    ],
+    "observedCvPct": 148.0
   },
   {
     "id": "divigel_100mg_d14_cmax_nda022038",
@@ -131,25 +477,162 @@
     "routeCategory": "transdermal_gel",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [312, 336],
+    "evalWindowHours": [
+      312,
+      336
+    ],
     "observedValue": 51.5,
-    "profile": { "bodyWeightKg": 65, "ageYears": 54, "albuminGL": 43, "baselineShbgNmolL": 48, "endogenousE2PgMl": 4.0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 65,
+      "ageYears": 54,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 4.0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "dv100_0", "timeHours": 0, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_1", "timeHours": 24, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_2", "timeHours": 48, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_3", "timeHours": 72, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_4", "timeHours": 96, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_5", "timeHours": 120, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_6", "timeHours": 144, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_7", "timeHours": 168, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_8", "timeHours": 192, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_9", "timeHours": 216, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_10", "timeHours": 240, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_11", "timeHours": 264, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_12", "timeHours": 288, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 },
-      { "id": "dv100_13", "timeHours": 312, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.0, "areaCm2": 200, "transdermalBase": "propylene_glycol_gel", "gelConcentrationPct": 0.1 }
-    ]
+      {
+        "id": "dv100_0",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_1",
+        "timeHours": 24,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_2",
+        "timeHours": 48,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_3",
+        "timeHours": 72,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_4",
+        "timeHours": 96,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_5",
+        "timeHours": 120,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_6",
+        "timeHours": 144,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_7",
+        "timeHours": 168,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_8",
+        "timeHours": 192,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_9",
+        "timeHours": 216,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_10",
+        "timeHours": 240,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_11",
+        "timeHours": 264,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_12",
+        "timeHours": 288,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      },
+      {
+        "id": "dv100_13",
+        "timeHours": 312,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.0,
+        "areaCm2": 200,
+        "transdermalBase": "propylene_glycol_gel",
+        "gelConcentrationPct": 0.1
+      }
+    ],
+    "observedCvPct": 86.0
   },
   {
     "id": "lenzetto_1spray_d14_cavg_smpc11175",
@@ -160,25 +643,162 @@
     "routeCategory": "transdermal_spray",
     "analyte": "estradiol_pg_ml",
     "metric": "cavg",
-    "evalWindowHours": [312, 336],
+    "evalWindowHours": [
+      312,
+      336
+    ],
     "observedValue": 35.5,
-    "profile": { "bodyWeightKg": 66, "ageYears": 54, "albuminGL": 43, "baselineShbgNmolL": 48, "endogenousE2PgMl": 18.0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 66,
+      "ageYears": 54,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 18.0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "lz1_0", "timeHours": 0, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_1", "timeHours": 24, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_2", "timeHours": 48, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_3", "timeHours": 72, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_4", "timeHours": 96, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_5", "timeHours": 120, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_6", "timeHours": 144, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_7", "timeHours": 168, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_8", "timeHours": 192, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_9", "timeHours": 216, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_10", "timeHours": 240, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_11", "timeHours": 264, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_12", "timeHours": 288, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz1_13", "timeHours": 312, "compound": "E2", "route": "transdermal_gel", "doseMg": 1.53, "areaCm2": 20, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 }
-    ]
+      {
+        "id": "lz1_0",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_1",
+        "timeHours": 24,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_2",
+        "timeHours": 48,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_3",
+        "timeHours": 72,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_4",
+        "timeHours": 96,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_5",
+        "timeHours": 120,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_6",
+        "timeHours": 144,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_7",
+        "timeHours": 168,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_8",
+        "timeHours": 192,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_9",
+        "timeHours": 216,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_10",
+        "timeHours": 240,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_11",
+        "timeHours": 264,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_12",
+        "timeHours": 288,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz1_13",
+        "timeHours": 312,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 1.53,
+        "areaCm2": 20,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      }
+    ],
+    "observedCvPct": 54.0
   },
   {
     "id": "lenzetto_2sprays_d14_cavg_smpc11175",
@@ -189,25 +809,162 @@
     "routeCategory": "transdermal_spray",
     "analyte": "estradiol_pg_ml",
     "metric": "cavg",
-    "evalWindowHours": [312, 336],
+    "evalWindowHours": [
+      312,
+      336
+    ],
     "observedValue": 48.7,
-    "profile": { "bodyWeightKg": 66, "ageYears": 54, "albuminGL": 43, "baselineShbgNmolL": 48, "endogenousE2PgMl": 18.0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 66,
+      "ageYears": 54,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 18.0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "lz2_0", "timeHours": 0, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_1", "timeHours": 24, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_2", "timeHours": 48, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_3", "timeHours": 72, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_4", "timeHours": 96, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_5", "timeHours": 120, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_6", "timeHours": 144, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_7", "timeHours": 168, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_8", "timeHours": 192, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_9", "timeHours": 216, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_10", "timeHours": 240, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_11", "timeHours": 264, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_12", "timeHours": 288, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz2_13", "timeHours": 312, "compound": "E2", "route": "transdermal_gel", "doseMg": 3.06, "areaCm2": 40, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 }
-    ]
+      {
+        "id": "lz2_0",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_1",
+        "timeHours": 24,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_2",
+        "timeHours": 48,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_3",
+        "timeHours": 72,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_4",
+        "timeHours": 96,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_5",
+        "timeHours": 120,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_6",
+        "timeHours": 144,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_7",
+        "timeHours": 168,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_8",
+        "timeHours": 192,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_9",
+        "timeHours": 216,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_10",
+        "timeHours": 240,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_11",
+        "timeHours": 264,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_12",
+        "timeHours": 288,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz2_13",
+        "timeHours": 312,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 3.06,
+        "areaCm2": 40,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      }
+    ],
+    "observedCvPct": 56.0
   },
   {
     "id": "lenzetto_3sprays_d14_cavg_smpc11175",
@@ -218,25 +975,162 @@
     "routeCategory": "transdermal_spray",
     "analyte": "estradiol_pg_ml",
     "metric": "cavg",
-    "evalWindowHours": [312, 336],
+    "evalWindowHours": [
+      312,
+      336
+    ],
     "observedValue": 54.8,
-    "profile": { "bodyWeightKg": 66, "ageYears": 54, "albuminGL": 43, "baselineShbgNmolL": 48, "endogenousE2PgMl": 18.0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 66,
+      "ageYears": 54,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 18.0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "lz3_0", "timeHours": 0, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_1", "timeHours": 24, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_2", "timeHours": 48, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_3", "timeHours": 72, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_4", "timeHours": 96, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_5", "timeHours": 120, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_6", "timeHours": 144, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_7", "timeHours": 168, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_8", "timeHours": 192, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_9", "timeHours": 216, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_10", "timeHours": 240, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_11", "timeHours": 264, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_12", "timeHours": 288, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 },
-      { "id": "lz3_13", "timeHours": 312, "compound": "E2", "route": "transdermal_gel", "doseMg": 4.59, "areaCm2": 60, "transdermalBase": "octisalate_spray", "gelConcentrationPct": 1.7 }
-    ]
+      {
+        "id": "lz3_0",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_1",
+        "timeHours": 24,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_2",
+        "timeHours": 48,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_3",
+        "timeHours": 72,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_4",
+        "timeHours": 96,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_5",
+        "timeHours": 120,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_6",
+        "timeHours": 144,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_7",
+        "timeHours": 168,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_8",
+        "timeHours": 192,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_9",
+        "timeHours": 216,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_10",
+        "timeHours": 240,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_11",
+        "timeHours": 264,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_12",
+        "timeHours": 288,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      },
+      {
+        "id": "lz3_13",
+        "timeHours": 312,
+        "compound": "E2",
+        "route": "transdermal_gel",
+        "doseMg": 4.59,
+        "areaCm2": 60,
+        "transdermalBase": "octisalate_spray",
+        "gelConcentrationPct": 1.7
+      }
+    ],
+    "observedCvPct": 58.0
   },
   {
     "id": "climara_100ug_7d_cmax_nda020375",
@@ -247,12 +1141,30 @@
     "routeCategory": "transdermal_patch",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 168],
+    "evalWindowHours": [
+      0,
+      168
+    ],
     "observedValue": 100.0,
-    "profile": { "bodyWeightKg": 65, "ageYears": 53, "albuminGL": 43, "baselineShbgNmolL": 48, "endogenousE2PgMl": 8.0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 65,
+      "ageYears": 53,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 8.0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "cl100", "timeHours": 0, "compound": "E2", "route": "transdermal_patch", "doseMg": 7.6, "patchReleaseUgPerDay": 100.0 }
-    ]
+      {
+        "id": "cl100",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "transdermal_patch",
+        "doseMg": 7.6,
+        "patchReleaseUgPerDay": 100.0
+      }
+    ],
+    "observedCvPct": 65.0
   },
   {
     "id": "sublingual_1mg_e2_1h_peak_price1997",
@@ -263,12 +1175,29 @@
     "routeCategory": "sublingual",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 24],
+    "evalWindowHours": [
+      0,
+      24
+    ],
     "observedValue": 450.0,
-    "profile": { "bodyWeightKg": 70, "ageYears": 52, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 52,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "sl1", "timeHours": 0, "compound": "E2", "route": "sublingual", "doseMg": 1.0 }
-    ]
+      {
+        "id": "sl1",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "sublingual",
+        "doseMg": 1.0
+      }
+    ],
+    "observedCvPct": 62.5
   },
   {
     "id": "oral_1mg_e2_single_peak_kuhl2005",
@@ -279,12 +1208,29 @@
     "routeCategory": "oral",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 24],
+    "evalWindowHours": [
+      0,
+      24
+    ],
     "observedValue": 30.0,
-    "profile": { "bodyWeightKg": 70, "ageYears": 30, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 0 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 30,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
     "events": [
-      { "id": "or1", "timeHours": 0, "compound": "E2", "route": "oral", "doseMg": 1.0 }
-    ]
+      {
+        "id": "or1",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "oral",
+        "doseMg": 1.0
+      }
+    ],
+    "observedCvPct": 55.0
   },
   {
     "id": "rectal_1mg_e2_witepsol_peak_lauritzen1986",
@@ -295,12 +1241,31 @@
     "routeCategory": "rectal_vaginal",
     "analyte": "estradiol_pg_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 24],
+    "evalWindowHours": [
+      0,
+      24
+    ],
     "observedValue": 620.0,
-    "profile": { "bodyWeightKg": 66, "ageYears": 50, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 66,
+      "ageYears": 50,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "rc1", "timeHours": 0, "compound": "E2", "route": "rectal", "doseMg": 1.0, "suppositoryBase": "hard_fat_witepsol", "rectalDepth": "lower_middle" }
-    ]
+      {
+        "id": "rc1",
+        "timeHours": 0,
+        "compound": "E2",
+        "route": "rectal",
+        "doseMg": 1.0,
+        "suppositoryBase": "hard_fat_witepsol",
+        "rectalDepth": "lower_middle"
+      }
+    ],
+    "observedCvPct": 48.0
   },
   {
     "id": "cpa_100mg_oral_cmax_androcur_smpc",
@@ -311,11 +1276,27 @@
     "routeCategory": "adjunct_oral_depot",
     "analyte": "cpa_ng_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 48],
+    "evalWindowHours": [
+      0,
+      48
+    ],
     "observedValue": 239.2,
-    "profile": { "bodyWeightKg": 70, "ageYears": 28, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 0 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 28,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
     "events": [
-      { "id": "cpa100", "timeHours": 0, "compound": "CPA", "route": "oral", "doseMg": 100.0 }
+      {
+        "id": "cpa100",
+        "timeHours": 0,
+        "compound": "CPA",
+        "route": "oral",
+        "doseMg": 100.0
+      }
     ]
   },
   {
@@ -327,11 +1308,27 @@
     "routeCategory": "adjunct_oral_depot",
     "analyte": "cpa_ng_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 24],
+    "evalWindowHours": [
+      0,
+      24
+    ],
     "observedValue": 14.5,
-    "profile": { "bodyWeightKg": 70, "ageYears": 25, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 0 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 25,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
     "events": [
-      { "id": "cpa2", "timeHours": 0, "compound": "CPA", "route": "oral", "doseMg": 2.0 }
+      {
+        "id": "cpa2",
+        "timeHours": 0,
+        "compound": "CPA",
+        "route": "oral",
+        "doseMg": 2.0
+      }
     ]
   },
   {
@@ -343,11 +1340,28 @@
     "routeCategory": "oral",
     "analyte": "progesterone_ng_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 24],
+    "evalWindowHours": [
+      0,
+      24
+    ],
     "observedValue": 2.0,
-    "profile": { "bodyWeightKg": 68, "ageYears": 30, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 0 },
+    "profile": {
+      "bodyWeightKg": 68,
+      "ageYears": 30,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 0
+    },
     "events": [
-      { "id": "p4o100", "timeHours": 0, "compound": "P4", "route": "oral", "doseMg": 100.0, "withFood": false }
+      {
+        "id": "p4o100",
+        "timeHours": 0,
+        "compound": "P4",
+        "route": "oral",
+        "doseMg": 100.0,
+        "withFood": false
+      }
     ]
   },
   {
@@ -359,11 +1373,28 @@
     "routeCategory": "injectable_aqueous",
     "analyte": "progesterone_ng_ml",
     "metric": "cmax",
-    "evalWindowHours": [0, 24],
+    "evalWindowHours": [
+      0,
+      24
+    ],
     "observedValue": 57.84,
-    "profile": { "bodyWeightKg": 65, "ageYears": 33, "albuminGL": 43, "baselineShbgNmolL": 48, "endogenousE2PgMl": 0, "endogenousTNgDl": 15 },
+    "profile": {
+      "bodyWeightKg": 65,
+      "ageYears": 33,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 48,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 15
+    },
     "events": [
-      { "id": "plx25", "timeHours": 0, "compound": "P4", "route": "injection_sc", "doseMg": 25.0, "vehicle": "aqueous_cyclodextrin" }
+      {
+        "id": "plx25",
+        "timeHours": 0,
+        "compound": "P4",
+        "route": "injection_sc",
+        "doseMg": 25.0,
+        "vehicle": "aqueous_cyclodextrin"
+      }
     ],
     "notes": "Intentional out-of-sample discrepancy anchor: kernel uses LC-MS/MS systemic P4 clearance (~20.2 ng/mL Cmax), whereas Sator 2013 measured serum P4 by ECLIA immunoassay (57.84 ng/mL)."
   },
@@ -376,12 +1407,28 @@
     "routeCategory": "adjunct_oral_depot",
     "analyte": "gnrh_peptide_ng_ml",
     "metric": "conc_at_time",
-    "evalWindowHours": [600, 648],
+    "evalWindowHours": [
+      600,
+      648
+    ],
     "sampleTimeHours": 624.0,
     "observedValue": 0.36,
-    "profile": { "bodyWeightKg": 70, "ageYears": 24, "albuminGL": 43, "baselineShbgNmolL": 45, "endogenousE2PgMl": 0, "endogenousTNgDl": 450 },
+    "profile": {
+      "bodyWeightKg": 70,
+      "ageYears": 24,
+      "albuminGL": 43,
+      "baselineShbgNmolL": 45,
+      "endogenousE2PgMl": 0,
+      "endogenousTNgDl": 450
+    },
     "events": [
-      { "id": "leup1", "timeHours": 0, "compound": "LEUP", "route": "injection_im", "doseMg": 7.5 }
+      {
+        "id": "leup1",
+        "timeHours": 0,
+        "compound": "LEUP",
+        "route": "injection_im",
+        "doseMg": 7.5
+      }
     ]
   }
 ]
