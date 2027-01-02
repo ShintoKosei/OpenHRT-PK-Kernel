@@ -78,6 +78,19 @@ internal object OpenHrtNative {
         bodyWeightKg: Double,
         severeHepaticImpairment: Boolean,
     ): DoubleArray
+
+    @JvmStatic
+    external fun nativeEvalHypoexp4Conc(
+        activeDoseMg: Double,
+        bioavailability: Double,
+        clearanceLPerH: Double,
+        k1: Double,
+        k2: Double,
+        k3: Double,
+        k4: Double,
+        tauHours: Double,
+        unitScale: Double,
+    ): Double
 }
 
 /**
@@ -218,4 +231,26 @@ object OpenHrtKernel {
         val r = OpenHrtNative.nativeEvalBicalutamideNgMl(racemicDoseMg, tauHours, bodyWeightKg, severeHepaticImpairment)
         return BicalutamideEnantiomerPair(activeRNgMl = r[0], inactiveSNgMl = r[1])
     }
+
+    fun evaluateHypoexp4Conc(
+        activeDoseMg: Double,
+        bioavailability: Double,
+        clearanceLPerH: Double,
+        k1: Double,
+        k2: Double,
+        k3: Double,
+        k4: Double,
+        tauHours: Double,
+        unitScale: Double = 1.0,
+    ): Double = OpenHrtNative.nativeEvalHypoexp4Conc(
+        activeDoseMg,
+        bioavailability,
+        clearanceLPerH,
+        k1,
+        k2,
+        k3,
+        k4,
+        tauHours,
+        unitScale,
+    )
 }

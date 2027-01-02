@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   typescript:
-    name: TypeScript Strict, Provenance & Empirical Validation
+    name: TypeScript Strict, Provenance, LOSO & Winkler Validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,13 +23,17 @@ jobs:
       - run: npm test
 
   rust:
-    name: Rust Core, Fail-Closed C-ABI Smoke & WASM Parity
+    name: Rust Zero-Unwrap Clippy, Fail-Closed C-ABI, WASM & Kotlin JNI Parity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -51,3 +55,17 @@ jobs:
           OPENHRT_REQUIRE_WASM=1 \
             OPENHRT_WASM_PATH=rust/target/wasm32-unknown-unknown/release/openhrt_pk_kernel.wasm \
             node --test ts/tests/verify_wasm.mjs
+      - name: Compile C99 JNI Shared Library & Verify Kotlin JNI Golden Parity (< 1e-9)
+        run: bash bindings/android/scripts/run_jvm_jni_golden_parity.sh
+
+  swift-parity:
+    name: Swift 6 C-FFI Shared Golden Parity (< 1e-9, Zero-Mac Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: '6.0'
+      - run: cargo build --manifest-path rust/Cargo.toml --release
+      - run: LD_LIBRARY_PATH="${PWD}/rust/target/release" swift test --package-path bindings/swift
