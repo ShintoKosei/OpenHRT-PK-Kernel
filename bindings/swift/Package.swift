@@ -4,6 +4,7 @@ import PackageDescription
 
 let packageDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 let xcframeworkPath = packageDir.appendingPathComponent("OpenHrtPKFFI.xcframework").path
+let rustReleaseDir = packageDir.appendingPathComponent("../../rust/target/release").standardized.path
 let hasPrebuiltXCFramework = FileManager.default.fileExists(atPath: xcframeworkPath)
 
 var targets: [Target] = []
@@ -22,8 +23,11 @@ if hasPrebuiltXCFramework {
             path: "Sources/COpenHrtPK",
             publicHeadersPath: "include",
             linkerSettings: [
-                .unsafeFlags(["-L../../rust/target/release"]),
+                .unsafeFlags(["-L\(rustReleaseDir)"]),
                 .linkedLibrary("openhrt_pk_kernel"),
+                .linkedLibrary("m", .when(platforms: [.linux])),
+                .linkedLibrary("pthread", .when(platforms: [.linux])),
+                .linkedLibrary("dl", .when(platforms: [.linux])),
             ]
         )
     )

@@ -90,6 +90,12 @@ class AbiPackingTest {
     @Test
     fun `18 formulation presets and 9 bilingual guardrail codes match TypeScript reference`() {
         assertEquals(18, FormulationPresets.all.size)
+        assertEquals(EvidenceTier.TIER_A_HUMAN_PK, FormulationPresets.resolveEvidenceTier("inj_aq_microcrystal_commercial", CompoundId.EC))
+        assertEquals(EvidenceTier.TIER_C_INDIRECT_LITERATURE, FormulationPresets.resolveEvidenceTier("inj_aq_microcrystal_commercial", CompoundId.EB))
+        assertEquals(EvidenceTier.TIER_A_HUMAN_PK, FormulationPresets.resolveEvidenceTier("inj_aq_cyclodextrin_hpbcd", CompoundId.P4))
+        assertEquals(EvidenceTier.TIER_C_INDIRECT_LITERATURE, FormulationPresets.resolveEvidenceTier("inj_aq_cyclodextrin_hpbcd", CompoundId.EEN))
+        assertEquals(EvidenceTier.TIER_A_HUMAN_PK, FormulationPresets.resolveEvidenceTier("supp_oil_softgel_punctured", CompoundId.P4))
+        assertEquals(EvidenceTier.TIER_C_INDIRECT_LITERATURE, FormulationPresets.resolveEvidenceTier("supp_oil_softgel_punctured", CompoundId.E2))
 
         val cdPreset = assertNotNull(FormulationPresets.get("inj_aq_cyclodextrin_hpbcd"))
         val mcPreset = assertNotNull(FormulationPresets.get("inj_aq_microcrystal_commercial"))

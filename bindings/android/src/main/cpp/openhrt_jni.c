@@ -509,3 +509,32 @@ Java_org_openhrt_pk_OpenHrtNative_nativeEvalBicalutamideNgMl(
     (*env)->SetDoubleArrayRegion(env, out, 0, 2, vals);
     return out;
 }
+
+JNIEXPORT jdouble JNICALL
+Java_org_openhrt_pk_OpenHrtNative_nativeEvalHypoexp4Conc(
+    JNIEnv *env,
+    jclass clazz,
+    jdouble active_dose_mg,
+    jdouble bioavailability,
+    jdouble clearance_l_per_h,
+    jdouble k1,
+    jdouble k2,
+    jdouble k3,
+    jdouble k4,
+    jdouble tau_hours,
+    jdouble unit_scale
+) {
+    (void)env;
+    (void)clazz;
+    return (jdouble)openhrt_hypoexp4_conc(
+        (double)active_dose_mg,
+        (double)bioavailability,
+        (double)clearance_l_per_h,
+        (double)k1,
+        (double)k2,
+        (double)k3,
+        (double)k4,
+        (double)tau_hours,
+        (double)unit_scale
+    );
+}

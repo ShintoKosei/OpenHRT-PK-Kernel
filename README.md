@@ -7,7 +7,7 @@
 > **⚠️ 医学定位与适用边界声明（重要）：**
 > 1. **实验性科研与教学建模工具：** `openhrt-pk-kernel` 是面向药代动力学研究、生物药剂学可视化与软件工程集成的**实验性计算内核**，不属于医疗器械，亦**未经过独立前瞻性临床队列的充分临床验证**，严禁直接作为临床处方开具或个人自主调药的医学依据。
 > 2. **血清药代曲线 ≠ 临床结局预测：** 内核模拟的是外周血浆/血清激素暴露浓度轨迹；真实临床体征变化、靶组织局部浓度、受体敏感度以及血栓/肝功/脑膜瘤等长期不良事件风险受遗传、代谢与基础疾病等多重因素支配，不能简化为单一血药浓度数值。
-> 3. **参数证据透明分级：** 自 `v1.2.0` 起，所有制剂与修饰参数均在 `openhrt-pk-kernel/provenance` 中强制标注 **Tier A（人体临床 PK）** 至 **Tier D（纯机制假设先验，如自配低熔点 `EEn` 水混悬液、吐温-80 胶束分散液、高浓无助溶剂醇凝胶闪蒸结壳及术后皮瓣/结肠内衬）**，宿主应用应在 UI 中向用户如实展示证据等级。
+> 3. **可执行适用范围与参数证据透明分级：** 自 `v1.2.0` 起，所有制剂与修饰参数均在 `openhrt-pk-kernel/provenance` 中标注 **Tier A（人体临床 PK）** 至 **Tier D（纯机制假设先验）**（注：`EvidenceTier` 仅代表验证边界内的文献参数来源等级，不等于对任意人群或极端剂量的精度承诺；当给药剂量、药液浓度、涂抹面积或晶粒粒径超出临床验证边界 `validatedBounds` 时，内核会自动将 `Tier A / B` 降级为 `tier_c_indirect_literature` 并随 `SimulationSummary.provenance` 返回四级证据活性剂量占比）。
 
 ## ✨ 核心架构与数学特性
 
@@ -21,7 +21,7 @@
 | **三配体竞争结合平衡** | 一维保护牛顿-二分法同步求解 `E2 + T + DHT` 在 `SHBG + 白蛋白` 上的质量作用平衡（Vermeulen 1999）并耦合血浆代谢清除保护 | 捕捉未抑制雄激素对雌二醇 SHBG 结合位点的竞争置换，以及口服/上段直肠首过雌激素对肝脏 SHBG 更强的诱导效应。 |
 | **临床质谱锚定的抗雄、孕酮与 RK4 非线性系统** | CPA 胆盐胶束溶解度自适应 $k_a$ + 双指数脂肪池；比卡鲁胺 `(R)/(S)` 对映体拆分与吸收饱和；螺内酯 CES1 分支 `7α-TMS` + `坎利酮` 与随餐 `+95%` 倍增；LC-MS 标定微粉化孕酮（含 *Prolutex* `HPβCD` 水针）+ 四氢孕酮指数；RK4 耦合非那雄胺不可逆酶周转、度他雄胺米氏消除与 GnRHa 微球“首周点火 → 去势脱敏” | 消除旧式 RIA 交叉反应导致的口服孕酮 6–8 倍虚高、1985 年荧光法“纯坎利酮”替代偏差、低剂量 CPA 峰值 `−62%` 低估，以及 5α-还原酶抑制剂血药与药效脱节。 |
 | **先验正则 8 桶坐标式 MAP 校准（E2）** | 仅针对血清雌二醇（`E2`）化验值，在 8 个隔离给药桶上执行 Student-t（`ν = 4`）稳健坐标式 MAP 估计，集成 Cirrincione 2022 免疫发光试剂盒乘法偏差矩阵、生物素干扰拦截、采血时刻斜率方差 $(\sigma_t \frac{d\ln C}{dt})^2$ 及一维吸收敏感度方差门控 $\text{Var}(\frac{\partial \ln C}{\partial \ln k_1}) \ge 0.08$ | 杜绝舌下/口服/栓剂尖峰化验单跨途径污染肌注或经皮参数；当单次谷值血检无法辨识吸收速率 $k_1$ 时锁定先验速率，防止快吸收个体被误判低估峰浓度。 |
-| **近似预测区间（UT 与 Halton QMC）** | 基于对数域局部曲率近似与先验群体离散度（ $\Omega_r$ 、 $\sigma_{\text{intra}}$ ），通过 `(2L + 1)` Cholesky Sigma 点无迹变换（`< 5 ms`）或确定性 Halton 低差异序列准蒙特卡洛传播 `[P05, P25, P50, P75, P95]` | 单次谷值校准后在已测采血相位处收束不确定带，同时在未观测的峰值相位保持张开以提示潜在快吸收波动。 |
+| **耦合认知方差的近似预测区间（UT 与 Halton QMC）** | 对数域正交方差分解 $\sigma_{\text{total}}^2 = \sigma_{\text{IIV}}^2 + \sigma_{\text{epi}}(\text{tier})^2 + \sigma_{\text{oob}}^2$ 耦合四级证据认知不确定度，经 `(2L + 1)` Cholesky Sigma 点无迹变换（`< 5 ms`）或 Halton QMC 传播 `[P05..P95]` | 单次谷值校准在采血相位收束而在未测峰值保持张开；Tier B/C/D 自配剂型及越界外推剂量自动展宽预测带，且群体 `%CV` 与药监文献实测中位比值达 `1.02×`。 |
 
 ## 🏷️ v1.2.0 四级参数证据溯源与自配剂型速查
 
@@ -107,12 +107,12 @@ const pi = computePredictionIntervals(events, profile, {
 ## 🔌 生态适配器、失败关闭 C-FFI / JNI / Swift 与 WebAssembly
 
 - **子路径模块一览：**
-  - `openhrt-pk-kernel/presets`：18 个按物理外观消歧的剂型预设（含 `evidenceTier`）与 9 条中英双语实时护栏。
-  - `openhrt-pk-kernel/provenance`：28 条四级参数证据注册表及 `evaluateDoseEventProvenance` / `evaluateRegimenProvenance`。
-  - `openhrt-pk-kernel/validation`：独立于合成自洽测试的外部临床终点评估器（`MdPE`、`MdAPE`、`LogRMSE`、2 倍误差率、`PICP_50`/`PICP_90` 及纵向留出验证）。
+  - `openhrt-pk-kernel/presets`：18 个按物理外观消歧的剂型预设、按药物动态解析证据等级 `resolvePresetEvidenceTier(presetId, compound)`（精准区分 *Cyclofem* `EC` Tier A 与 *Agofollin* `EB` Tier C、*Prolutex* `P4` Tier A 与雌激素环糊精 Tier C）及 9 条双语实时护栏。
+  - `openhrt-pk-kernel/provenance`：28 条含可执行数值边界 `validatedBounds` 的四级证据注册表（越界自动降级 `Tier A/B -> Tier C`），且 `SimulationSummary.provenance` 原生内置方案级四级证据活性剂量构成。
+  - `openhrt-pk-kernel/validation`：外部临床文献终点（`N = 19`）+ 12 项研究 69 个采样点的逐时间点曲线数据集（`fixtures/golden_clinical_timeseries.json`）Leave-One-Study-Out（`LOSO`）交叉验证、对数域 **Winkler 区间锐度评分**（`S_0.50` / `S_0.10`）、认知方差敏感性扫描与脱敏个体纵向队列验证接口 `evaluateIndividualCohortValidation`。
   - `openhrt-pk-kernel/adapters`：`Oyama`、`Kira`、`Featherline`、`HRT-Recorder` 无损导入与自配备注智能提取。
 - **严格失败关闭（Fail-Closed）的 C-FFI 与 WASM 边界：** [`include/openhrt_pk.h`](./include/openhrt_pk.h)、`rust/src/ffi.rs`、`rust/src/wasm.rs` 与 Android JNI 桥接层对所有越界枚举判别值、`NaN` / `±Infinity`、负剂量、非法助溶剂比例及反转时间窗统一拒绝并返回 `OPENHRT_ERR_INVALID_INPUT`（`-1`），**零静默默认回退、零浮点强转饱和截断**，所有 `extern "C"` 入口均包裹 `std::panic::catch_unwind`。
-- **原生 SDK 绑定（Apple Swift 6 & Android Kotlin 16KB JNI）：** 详见 [`bindings/README.md`](./bindings/README.md)（基于 `ShintoKosei/apple-cross-action@v3` 零 Mac 交叉编译 5 切片 XCFramework 与 3-ABI 16KB 对齐 Android JNI）。
+- **五运行时共享黄金基准 `< 1e-9` 对齐（TypeScript == Rust == WASM == Swift 6 == Kotlin JNI）：** CI 在零 Mac 的 `ubuntu-latest` 上同步执行 TS、Rust（开启 `#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]` 生产零 `unwrap` 门禁）、WASM、Swift 6 与 Kotlin C99 JNI 对 `fixtures/golden_benchmarks.json`（`b1..b8` 共 25 组向量）的 `< 1e-9` 一致性校验；详见 [`bindings/README.md`](./bindings/README.md)。
 
 ## 🔐 编译校验与外部临床基准报告
 

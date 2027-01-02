@@ -720,4 +720,28 @@ public enum OpenHrtKernel {
         let r = openhrt_eval_bicalutamide_ng_ml(racemicDoseMg, tauHours, bodyWeightKg, severeHepaticImpairment ? 1 : 0)
         return BicalutamideEnantiomerPair(activeRNgMl: r.active_r_ng_ml, inactiveSNgMl: r.inactive_s_ng_ml)
     }
+
+    public static func evaluateHypoexp4Conc(
+        activeDoseMg: Double,
+        bioavailability: Double,
+        clearanceLPerH: Double,
+        k1: Double,
+        k2: Double,
+        k3: Double,
+        k4: Double,
+        tauHours: Double,
+        unitScale: Double = 1.0
+    ) -> Double {
+        openhrt_hypoexp4_conc(
+            activeDoseMg,
+            bioavailability,
+            clearanceLPerH,
+            k1,
+            k2,
+            k3,
+            k4,
+            tauHours,
+            unitScale
+        )
+    }
 }
