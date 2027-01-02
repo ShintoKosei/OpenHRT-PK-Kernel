@@ -222,7 +222,6 @@ jobs:
       - name: Install Rust Apple Targets (Stable + Nightly build-std for watchOS)
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: llvm-tools
           targets: aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
 
       - name: Install Nightly Rust Src for Tier-3 watchOS Slices
@@ -231,8 +230,6 @@ jobs:
           components: rust-src
 
       - name: Cross-Compile macOS Universal2 C-FFI & iOS/watchOS Static Slices
-        env:
-          RUSTFLAGS: "-C embed-bitcode=no"
         run: |
           set -euo pipefail
           VER="${{ needs.preflight.outputs.version }}"
@@ -241,26 +238,66 @@ jobs:
                    "build-xcfw/macos-universal" "build-xcfw/ios-sim" "build-xcfw/headers" \
                    "dist-artifacts"
 
-          # Use rustc +stable's matched LLVM llvm-lipo so LLVM bitcode in precompiled std/core staticlibs parses cleanly
-          RUST_LLVM_LIPO="$(rustc +stable --print sysroot)/lib/rustlib/$(rustc +stable -vV | awk '/host:/ {print $2}')/bin/llvm-lipo"
-          LIPO="$([ -x "${RUST_LLVM_LIPO}" ] && echo "${RUST_LLVM_LIPO}" || echo "lipo")"
-          echo "Using lipo: ${LIPO}"
+          # Pack Mach-O Universal2 fat static archives directly so LLVM bitcode in Rust std/core members never trips llvm-lipo
+          pack_fat_a() {
+            python3 - "$@" <<'PY'
+          import struct, sys
+
+          out_path, *in_paths = sys.argv[1:]
+          slices = []
+          for p in in_paths:
+              data = open(p, "rb").read()
+              assert data.startswith(b"!<arch>\n"), f"{p} is not an ar archive"
+              pos = 8
+              cpu = None
+              while pos + 60 <= len(data):
+                  hdr = data[pos:pos + 60]
+                  name = hdr[:16].decode("latin1").strip()
+                  size = int(hdr[48:58].decode("latin1").strip())
+                  body = pos + 60
+                  ext = int(name[3:]) if name.startswith("#1/") else 0
+                  member = data[body + ext:body + size]
+                  if len(member) >= 12 and member[:4] == b"\xcf\xfa\xed\xfe":
+                      cpu = struct.unpack_from("<II", member, 4)
+                      break
+                  pos = body + size + (size & 1)
+              assert cpu is not None, f"no 64-bit Mach-O member found in {p}"
+              slices.append((cpu[0], cpu[1], data))
+
+          align = 3
+          step = 1 << align
+          offset = (8 + 20 * len(slices) + step - 1) & ~(step - 1)
+          header = bytearray(struct.pack(">II", 0xCAFEBABE, len(slices)))
+          body_parts = []
+          for cputype, cpusubtype, data in slices:
+              header += struct.pack(">IIIII", cputype, cpusubtype, offset, len(data), align)
+              pad = offset - (8 + 20 * len(slices) if not body_parts else 0)
+              body_parts.append((offset, data))
+              offset = (offset + len(data) + step - 1) & ~(step - 1)
+
+          with open(out_path, "wb") as f:
+              f.write(header)
+              for off, data in body_parts:
+                  f.seek(off)
+                  f.write(data)
+          PY
+            lipo -archs "$1"
+          }
 
           # 1. macOS arm64 + x86_64 (both cdylib & staticlib via apple-cross-action clang/ld64 wrappers)
           cargo +stable build --manifest-path rust/Cargo.toml --release --target aarch64-apple-darwin
           cargo +stable build --manifest-path rust/Cargo.toml --release --target x86_64-apple-darwin
 
-          "${LIPO}" -create \
+          lipo -create \
             rust/target/aarch64-apple-darwin/release/libopenhrt_pk_kernel.dylib \
             rust/target/x86_64-apple-darwin/release/libopenhrt_pk_kernel.dylib \
             -output "staging/${MAC_PKG}/lib/libopenhrt_pk_kernel.dylib"
           install_name_tool -id "@rpath/libopenhrt_pk_kernel.dylib" \
             "staging/${MAC_PKG}/lib/libopenhrt_pk_kernel.dylib"
 
-          "${LIPO}" -create \
+          pack_fat_a "build-xcfw/macos-universal/libopenhrt_pk_kernel.a" \
             rust/target/aarch64-apple-darwin/release/libopenhrt_pk_kernel.a \
-            rust/target/x86_64-apple-darwin/release/libopenhrt_pk_kernel.a \
-            -output "build-xcfw/macos-universal/libopenhrt_pk_kernel.a"
+            rust/target/x86_64-apple-darwin/release/libopenhrt_pk_kernel.a
           cp "build-xcfw/macos-universal/libopenhrt_pk_kernel.a" "staging/${MAC_PKG}/lib/"
           cp include/openhrt_pk.h "staging/${MAC_PKG}/include/"
           cp LICENSE README.md "staging/${MAC_PKG}/"
@@ -275,10 +312,9 @@ jobs:
           cargo +stable rustc --manifest-path rust/Cargo.toml --release \
             --target x86_64-apple-ios --lib --crate-type staticlib
 
-          "${LIPO}" -create \
+          pack_fat_a "build-xcfw/ios-sim/libopenhrt_pk_kernel.a" \
             rust/target/aarch64-apple-ios-sim/release/libopenhrt_pk_kernel.a \
-            rust/target/x86_64-apple-ios/release/libopenhrt_pk_kernel.a \
-            -output "build-xcfw/ios-sim/libopenhrt_pk_kernel.a"
+            rust/target/x86_64-apple-ios/release/libopenhrt_pk_kernel.a
 
           # 3. watchOS device (arm64) + watchOS Simulator (arm64) staticlibs
           cargo +nightly rustc -Z build-std=std,panic_abort --manifest-path rust/Cargo.toml --release \
