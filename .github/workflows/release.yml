@@ -230,6 +230,8 @@ jobs:
           components: rust-src
 
       - name: Cross-Compile macOS Universal2 C-FFI & iOS/watchOS Static Slices
+        env:
+          RUSTFLAGS: "-C embed-bitcode=no"
         run: |
           set -euo pipefail
           VER="${{ needs.preflight.outputs.version }}"
