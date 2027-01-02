@@ -147,6 +147,7 @@ const pi = computePredictionIntervals(events, profile, {
 ## 🔌 生态数据适配器、C-FFI 与 WebAssembly
 
 - **无损多格式导入器与自配备注智能解析：** 支持从 `openhrt-pk-kernel/adapters`（以及 Rust `openhrt_pk_kernel::adapters`）导入 `Oyama`、`Kira`、`Featherline`（`HRTBKP1` 内层 JSON）与 `HRT-Recorder`（`PKSharedCatalog` 活性等价 mg 自动反算为原始酯 mg）。除显式 `v1.1.0` 字段与 `presetId` 外，`parseCompoundedHintsFromText` 可从历史备注/制剂名（`note` / `formulation` / `customName`）中确定性提取 `40 mg/mL`、`MCT` / `EO`、`20% BB`、微晶粒径 `15 μm`、`HPβCD`、`0.6% IPM`、`PEG 栓剂` 与 `留存 1.5h` 等参数，并对含糊的“水剂”标签输出防误选校验提示。
+- **原生 SDK 绑定（Apple Swift 6 & Android Kotlin 16KB JNI）：** 详见 [`bindings/README.md`](./bindings/README.md)（包含 18 个预设与 9 条双语护栏的 1:1 移植，以及基于 `ShintoKosei/apple-cross-action@v3` 的零 Mac 交叉编译 XCFramework CI）。
 - **C-FFI 头文件：** [`include/openhrt_pk.h`](./include/openhrt_pk.h) 使用严格定宽 C 类型（`uint8_t` / `int32_t` / `uint64_t` / `double`），所有 `extern "C"` 入口均包裹 `std::panic::catch_unwind` 并返回显式状态码（`OPENHRT_OK` / `OPENHRT_ERR_INVALID_INPUT` / `OPENHRT_ERR_PANIC`）。
 - **零依赖 WebAssembly：** 使用 `--features wasm` 编译 `wasm32-unknown-unknown`，导出 8 字节对齐的线性内存分配器（`openhrt_wasm_alloc` / `openhrt_wasm_free`）及扁平 `f64` 仿真/预测区间入口：
 

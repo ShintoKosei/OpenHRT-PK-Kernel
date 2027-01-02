@@ -165,6 +165,7 @@ const bands = computePredictionIntervals(events, profile, {
 ## 🔌 Ecosystem Adapters, C-FFI & WebAssembly
 
 - **Lossless Importers & Compounded Note Extraction (Zero UI / Crypto Coupling):** Import from `openhrt-pk-kernel/adapters` (and Rust `openhrt_pk_kernel::adapters`) for `Oyama`, `Kira`, `Featherline` (`HRTBKP1` inner JSON), and `HRT-Recorder` (`PKSharedCatalog` active-equivalent mg reverse-converted to raw ester mg via `MOLECULAR_WEIGHTS`). Alongside explicit `v1.1.0` fields and `presetId`, `parseCompoundedHintsFromText` deterministically extracts tokens such as `40 mg/mL`, `MCT` / `Ethyl Oleate`, `20% BB`, `15 μm`, `HPβCD`, `0.6% IPM gel`, `PEG suppository`, and `retained 1.5h` from historical notes while flagging ambiguous bare `"water/水剂"` tags.
+- **Native SDK Bindings (Apple Swift 6 & Android Kotlin 16KB JNI):** See [`bindings/README.md`](./bindings/README.md) (1:1 ports of the 18 presets and 9 bilingual guardrails, plus zero-Mac `ShintoKosei/apple-cross-action@v3` XCFramework CI).
 - **C-FFI Header:** [`include/openhrt_pk.h`](./include/openhrt_pk.h) uses fixed-width C primitives only, with every `extern "C"` entrypoint wrapped in `std::panic::catch_unwind` and returning explicit status codes (`OPENHRT_OK`, `OPENHRT_ERR_INVALID_INPUT`, `OPENHRT_ERR_PANIC`).
 - **Zero-Dependency WebAssembly:** Build with `--features wasm` for `wasm32-unknown-unknown`, exporting 8-byte-aligned linear-memory allocation (`openhrt_wasm_alloc` / `openhrt_wasm_free`) and flat `f64` simulation/PI entrypoints:
 

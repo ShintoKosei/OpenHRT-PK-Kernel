@@ -1,0 +1,4 @@
+module COpenHrtPK [system] {
+    header "openhrt_pk.h"
+    export *
+}
