@@ -2,7 +2,8 @@ use openhrt_pk_kernel::{
     calibrate_personal_pk, compute_prediction_intervals, simulate_multi_drug_pk,
     smooth_weight_floor_kg, unit_hypoexponential_kernel, AdministrationRoute, AssayPlatform,
     CalibrationRouteBucket, CompoundId, DepotVehicle, DoseEvent, LabObservation, PatientProfile,
-    PredictionIntervalOptions, SimulationOptions, UncertaintyEngineMethod,
+    EvidenceTier, PredictionIntervalOptions, SimulationOptions, TransdermalVehicleBase,
+    UncertaintyEngineMethod,
 };
 
 struct XorShift64(u64);
@@ -135,4 +136,77 @@ fn property_monotonic_quantiles_fuzzed_schedules() {
             assert!((0.0..=1.0).contains(&pt.prob_supraphysiologic));
         }
     }
+}
+
+#[test]
+fn property_orthogonal_epistemic_variance_widens_across_tiers_and_oob() {
+    let profile = PatientProfile::standard(65.0);
+    let mk_gel = |id: &str, base: TransdermalVehicleBase, pct: f64| {
+        let mut ev = DoseEvent::new(id, 0.0, CompoundId::E2, AdministrationRoute::TransdermalGel, 1.5);
+        ev.area_cm2 = Some(300.0);
+        ev.transdermal_base = Some(base);
+        ev.gel_concentration_pct = Some(pct);
+        ev
+    };
+
+    let span_for = |ev: DoseEvent| -> (f64, EvidenceTier, bool) {
+        let pi = compute_prediction_intervals(
+            &[ev],
+            &profile,
+            &PredictionIntervalOptions {
+                start_time_hours: Some(6.0),
+                end_time_hours: Some(24.0),
+                method: UncertaintyEngineMethod::UnscentedUt,
+                ..Default::default()
+            },
+        );
+        let mid = &pi.points[pi.points.len() / 2];
+        (
+            mid.p95_pg_ml / mid.p05_pg_ml,
+            pi.governing_evidence_tier,
+            pi.out_of_validated_bounds,
+        )
+    };
+
+    let (sa, ta, _) = span_for(mk_gel("ta", TransdermalVehicleBase::HydroalcoholicCarbomer, 0.06));
+    let (sb, tb, _) = span_for(mk_gel("tb", TransdermalVehicleBase::IpmEnhancedGel, 0.10));
+    let (sc, tc, _) = span_for(mk_gel("tc", TransdermalVehicleBase::IpmEnhancedGel, 0.60));
+    let (sd, td, _) = span_for(mk_gel("td", TransdermalVehicleBase::HydroalcoholicCarbomer, 0.60));
+
+    assert_eq!(ta, EvidenceTier::TierAHumanPk);
+    assert_eq!(tb, EvidenceTier::TierBAnimalOrIvpt);
+    assert_eq!(tc, EvidenceTier::TierCIndirectLiterature);
+    assert_eq!(td, EvidenceTier::TierDMechanisticPrior);
+    assert!(sa < sb && sb < sc && sc < sd);
+
+    let mut ev_in = DoseEvent::new("in", 0.0, CompoundId::EV, AdministrationRoute::InjectionIm, 5.0);
+    ev_in.vehicle = Some(DepotVehicle::SesameOil);
+    let mut ev_oob = ev_in.clone();
+    ev_oob.dose_mg = 50.0;
+
+    let pi_in = compute_prediction_intervals(
+        &[ev_in],
+        &profile,
+        &PredictionIntervalOptions {
+            start_time_hours: Some(48.0),
+            end_time_hours: Some(72.0),
+            method: UncertaintyEngineMethod::UnscentedUt,
+            ..Default::default()
+        },
+    );
+    let pi_oob = compute_prediction_intervals(
+        &[ev_oob],
+        &profile,
+        &PredictionIntervalOptions {
+            start_time_hours: Some(48.0),
+            end_time_hours: Some(72.0),
+            method: UncertaintyEngineMethod::UnscentedUt,
+            ..Default::default()
+        },
+    );
+    assert!(!pi_in.out_of_validated_bounds);
+    assert!(pi_oob.out_of_validated_bounds);
+    let s_in = pi_in.points[0].p95_pg_ml / pi_in.points[0].p05_pg_ml;
+    let s_oob = pi_oob.points[0].p95_pg_ml / pi_oob.points[0].p05_pg_ml;
+    assert!(s_oob > s_in * 1.15);
 }

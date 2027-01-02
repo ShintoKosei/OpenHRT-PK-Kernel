@@ -393,6 +393,7 @@ pub unsafe extern "C" fn openhrt_wasm_prediction_intervals_flat(
                 calibration: None,
                 target_window_pg_ml: [100.0, 200.0],
                 supraphysiologic_threshold_pg_ml: 300.0,
+                epistemic_variance_scale: None,
             },
         );
         let n = summary.points.len().min(max_points);

@@ -521,6 +521,7 @@ pub struct PredictionIntervalOptions<'a> {
     pub calibration: Option<&'a CalibrationResult>,
     pub target_window_pg_ml: [f64; 2],
     pub supraphysiologic_threshold_pg_ml: f64,
+    pub epistemic_variance_scale: Option<f64>,
 }
 
 impl<'a> Default for PredictionIntervalOptions<'a> {
@@ -534,6 +535,7 @@ impl<'a> Default for PredictionIntervalOptions<'a> {
             calibration: None,
             target_window_pg_ml: [100.0, 200.0],
             supraphysiologic_threshold_pg_ml: 300.0,
+            epistemic_variance_scale: None,
         }
     }
 }
@@ -557,6 +559,8 @@ pub struct PredictionIntervalSummary {
     pub method: UncertaintyEngineMethod,
     pub sample_count: usize,
     pub is_posterior_calibrated: bool,
+    pub governing_evidence_tier: EvidenceTier,
+    pub out_of_validated_bounds: bool,
     pub points: Vec<EstradiolQuantilePoint>,
 }
 

@@ -5,11 +5,22 @@ use crate::esters::{classify_e2_route_bucket, evaluate_estrogen_event_at, pair_p
 use crate::math::{
     halton_sequence, inverse_standard_normal_cdf, linear_quantile_sorted, standard_normal_cdf,
 };
+use crate::provenance::{evaluate_dose_event_provenance, EvidenceTier};
 use crate::{
     simulate_multi_drug_pk, CalibrationRouteBucket, DoseEvent, EstradiolQuantilePoint,
     PatientProfile, PredictionIntervalOptions, PredictionIntervalSummary, SimulationOptions,
     UncertaintyEngineMethod,
 };
+
+#[inline]
+const fn epistemic_log_sds(tier: EvidenceTier) -> (f64, f64) {
+    match tier {
+        EvidenceTier::TierAHumanPk => (0.0, 0.0),
+        EvidenceTier::TierBAnimalOrIvpt => (0.12, 0.14),
+        EvidenceTier::TierCIndirectLiterature => (0.22, 0.24),
+        EvidenceTier::TierDMechanisticPrior => (0.36, 0.38),
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -136,21 +147,41 @@ pub fn compute_prediction_intervals(
             method,
             sample_count: 0,
             is_posterior_calibrated: is_calibrated,
+            governing_evidence_tier: base_sim.provenance.governing_tier,
+            out_of_validated_bounds: base_sim.provenance.out_of_validated_bounds_count > 0,
             points: Vec::new(),
         };
     }
 
     let patch_windows = pair_patch_windows(events);
 
-    // Preserve first-seen event order to match JS Set iteration order for Halton prime assignment.
+    // Preserve first-seen event order to match JS Set iteration order for Halton prime assignment,
+    // while tracking worst EvidenceTier & out-of-bounds status per E2 route bucket for orthogonal epistemic variance.
     let mut active_buckets: Vec<CalibrationRouteBucket> = Vec::new();
     let mut seen = [false; 8];
+    let mut bucket_worst_tier = [EvidenceTier::TierAHumanPk; 8];
+    let mut bucket_any_oob = [false; 8];
+    let mut governing_evidence_tier = EvidenceTier::TierAHumanPk;
+    let mut any_e2_out_of_bounds = false;
+
     for ev in events {
         if ev.dose_mg > 0.0 {
             if let Some(b) = classify_e2_route_bucket(ev) {
-                if !seen[b.index()] {
-                    seen[b.index()] = true;
+                let idx = b.index();
+                if !seen[idx] {
+                    seen[idx] = true;
                     active_buckets.push(b);
+                }
+                let rep = evaluate_dose_event_provenance(ev);
+                if rep.governing_tier > bucket_worst_tier[idx] {
+                    bucket_worst_tier[idx] = rep.governing_tier;
+                }
+                if rep.out_of_validated_bounds {
+                    bucket_any_oob[idx] = true;
+                    any_e2_out_of_bounds = true;
+                }
+                if rep.governing_tier > governing_evidence_tier {
+                    governing_evidence_tier = rep.governing_tier;
                 }
             }
         }
@@ -184,19 +215,28 @@ pub fn compute_prediction_intervals(
             method,
             sample_count: 1,
             is_posterior_calibrated: is_calibrated,
+            governing_evidence_tier: base_sim.provenance.governing_tier,
+            out_of_validated_bounds: base_sim.provenance.out_of_validated_bounds_count > 0,
             points,
         };
     }
+
+    let epi_scale = options.epistemic_variance_scale.unwrap_or(1.0).max(0.0);
 
     let bucket_models: Vec<BucketCholesky> = active_buckets
         .iter()
         .map(|&b| {
             let prior = route_uncertainty_prior(b);
             let cal_est = options.calibration.map(|c| c.estimates[b.index()]);
+            let (epi_amp_raw, epi_k1_raw) = epistemic_log_sds(bucket_worst_tier[b.index()]);
+            let oob_sd = if bucket_any_oob[b.index()] { 0.12 } else { 0.0 };
+            let e_amp_sq = (epi_scale * epi_amp_raw).powi(2) + (epi_scale * oob_sd).powi(2);
+            let e_k1_sq = (epi_scale * epi_k1_raw).powi(2) + (epi_scale * oob_sd).powi(2);
+
             match cal_est {
                 None => {
-                    let s1 = prior.sigma_log_amp;
-                    let s2 = prior.sigma_log_k1;
+                    let s1 = (prior.sigma_log_amp * prior.sigma_log_amp + e_amp_sq).sqrt();
+                    let s2 = (prior.sigma_log_k1 * prior.sigma_log_k1 + e_k1_sq).sqrt();
                     let rho = prior.rho_amp_k1;
                     BucketCholesky {
                         bucket: b,
@@ -210,8 +250,8 @@ pub fn compute_prediction_intervals(
                     }
                 }
                 Some(est) if est.effective_lab_count == 0 => {
-                    let s1 = prior.sigma_log_amp;
-                    let s2 = prior.sigma_log_k1;
+                    let s1 = (prior.sigma_log_amp * prior.sigma_log_amp + e_amp_sq).sqrt();
+                    let s2 = (prior.sigma_log_k1 * prior.sigma_log_k1 + e_k1_sq).sqrt();
                     let rho = prior.rho_amp_k1;
                     BucketCholesky {
                         bucket: b,
@@ -225,8 +265,10 @@ pub fn compute_prediction_intervals(
                     }
                 }
                 Some(est) if est.phase_identifiable => {
-                    let s1 = est.log_amplitude_sd.max(0.08);
-                    let s2 = (prior.sigma_log_k1 * 0.42).max(0.10);
+                    let base_s1 = est.log_amplitude_sd.max(0.08);
+                    let base_s2 = (prior.sigma_log_k1 * 0.42).max(0.10);
+                    let s1 = (base_s1 * base_s1 + 0.1225 * e_amp_sq).sqrt();
+                    let s2 = (base_s2 * base_s2 + 0.1225 * e_k1_sq).sqrt();
                     let rho = -0.25;
                     BucketCholesky {
                         bucket: b,
@@ -241,7 +283,7 @@ pub fn compute_prediction_intervals(
                 }
                 Some(est) => {
                     let s1 = est.log_amplitude_sd.max(0.08);
-                    let s2 = prior.sigma_log_k1;
+                    let s2 = (prior.sigma_log_k1 * prior.sigma_log_k1 + e_k1_sq).sqrt();
                     let s_trough = if matches!(
                         b,
                         CalibrationRouteBucket::E2InjectionOil
@@ -404,6 +446,8 @@ pub fn compute_prediction_intervals(
             method,
             sample_count: sigma_curves.len(),
             is_posterior_calibrated: is_calibrated,
+            governing_evidence_tier,
+            out_of_validated_bounds: any_e2_out_of_bounds,
             points,
         };
     }
@@ -479,6 +523,8 @@ pub fn compute_prediction_intervals(
         method,
         sample_count: n_samples,
         is_posterior_calibrated: is_calibrated,
+        governing_evidence_tier,
+        out_of_validated_bounds: any_e2_out_of_bounds,
         points,
     }
 }
