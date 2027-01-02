@@ -222,6 +222,7 @@ jobs:
       - name: Install Rust Apple Targets (Stable + Nightly build-std for watchOS)
         uses: dtolnay/rust-toolchain@stable
         with:
+          components: llvm-tools
           targets: aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
 
       - name: Install Nightly Rust Src for Tier-3 watchOS Slices
@@ -240,18 +241,23 @@ jobs:
                    "build-xcfw/macos-universal" "build-xcfw/ios-sim" "build-xcfw/headers" \
                    "dist-artifacts"
 
+          # Use rustc +stable's matched LLVM llvm-lipo so LLVM bitcode in precompiled std/core staticlibs parses cleanly
+          RUST_LLVM_LIPO="$(rustc +stable --print sysroot)/lib/rustlib/$(rustc +stable -vV | awk '/host:/ {print $2}')/bin/llvm-lipo"
+          LIPO="$([ -x "${RUST_LLVM_LIPO}" ] && echo "${RUST_LLVM_LIPO}" || echo "lipo")"
+          echo "Using lipo: ${LIPO}"
+
           # 1. macOS arm64 + x86_64 (both cdylib & staticlib via apple-cross-action clang/ld64 wrappers)
           cargo +stable build --manifest-path rust/Cargo.toml --release --target aarch64-apple-darwin
           cargo +stable build --manifest-path rust/Cargo.toml --release --target x86_64-apple-darwin
 
-          lipo -create \
+          "${LIPO}" -create \
             rust/target/aarch64-apple-darwin/release/libopenhrt_pk_kernel.dylib \
             rust/target/x86_64-apple-darwin/release/libopenhrt_pk_kernel.dylib \
             -output "staging/${MAC_PKG}/lib/libopenhrt_pk_kernel.dylib"
           install_name_tool -id "@rpath/libopenhrt_pk_kernel.dylib" \
             "staging/${MAC_PKG}/lib/libopenhrt_pk_kernel.dylib"
 
-          lipo -create \
+          "${LIPO}" -create \
             rust/target/aarch64-apple-darwin/release/libopenhrt_pk_kernel.a \
             rust/target/x86_64-apple-darwin/release/libopenhrt_pk_kernel.a \
             -output "build-xcfw/macos-universal/libopenhrt_pk_kernel.a"
@@ -269,7 +275,7 @@ jobs:
           cargo +stable rustc --manifest-path rust/Cargo.toml --release \
             --target x86_64-apple-ios --lib --crate-type staticlib
 
-          lipo -create \
+          "${LIPO}" -create \
             rust/target/aarch64-apple-ios-sim/release/libopenhrt_pk_kernel.a \
             rust/target/x86_64-apple-ios/release/libopenhrt_pk_kernel.a \
             -output "build-xcfw/ios-sim/libopenhrt_pk_kernel.a"
