@@ -120,6 +120,7 @@ npm test
 cargo test --manifest-path rust/Cargo.toml --all-features
 ```
 
+- **External Empirical Validation Report (19 published endpoints & known discrepancies):** [`docs/VALIDATION_REPORT.md`](./docs/VALIDATION_REPORT.md)
 - **Clinical Pharmacology Anchors:** [`docs/LITERATURE_ANCHORS.md`](./docs/LITERATURE_ANCHORS.md)
 - **Compounded Biopharmaceutics Spec:** [`docs/COMPOUNDED_BIOPHARMACEUTICS.md`](./docs/COMPOUNDED_BIOPHARMACEUTICS.md)
 - **Release History:** [`CHANGELOG.md`](./CHANGELOG.md)

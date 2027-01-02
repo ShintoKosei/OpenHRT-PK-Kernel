@@ -125,6 +125,7 @@ npm test
 cargo test --manifest-path rust/Cargo.toml --all-features
 ```
 
+- **外部临床文献验证报告（19 组公开发表终点与误差分层）：** [`docs/VALIDATION_REPORT.md`](./docs/VALIDATION_REPORT.md)
 - **临床药理学文献锚点：** [`docs/LITERATURE_ANCHORS.md`](./docs/LITERATURE_ANCHORS.md)
 - **自配与非标生物药剂学规范：** [`docs/COMPOUNDED_BIOPHARMACEUTICS.md`](./docs/COMPOUNDED_BIOPHARMACEUTICS.md)
 - **版本演进日志：** [`CHANGELOG.md`](./CHANGELOG.md)
