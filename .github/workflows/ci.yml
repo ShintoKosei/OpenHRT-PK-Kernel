@@ -60,7 +60,7 @@ jobs:
 
   swift-parity:
     name: Swift 6 C-FFI Shared Golden Parity (< 1e-9, Zero-Mac Linux)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
